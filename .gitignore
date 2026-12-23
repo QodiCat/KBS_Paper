@@ -1,0 +1,11 @@
+/tmp/pdfs/
+/output/pdf/main.pdf
+/main.pdf
+*.aux
+*.log
+*.blg
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.spl
