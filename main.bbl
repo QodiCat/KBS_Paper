@@ -35,20 +35,6 @@ E.~J. Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, W.~Chen, \h
 \newblock \href {http://arxiv.org/abs/2106.09685} {\path{arXiv:2106.09685}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2106.09685}
 
-\bibitem{164}
-X.~Li, W.~Ren, W.~Qin, L.~Wang, T.~Zhao, R.~Hong, Analyzing and reducing catastrophic forgetting in parameter efficient tuning, in: ICASSP 2025 - 2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP), 2025, pp. 1--5.
-\newblock \href {https://doi.org/10.1109/ICASSP49660.2025.10889361} {\path{doi:10.1109/ICASSP49660.2025.10889361}}.
-
-\bibitem{234}
-S.~Yang, M.~A. Ali, C.-L. Wang, L.~Hu, D.~Wang, \href{https://arxiv.org/abs/2402.11260}{Moral: Moe augmented lora for llms' lifelong learning} (2024).
-\newblock \href {http://arxiv.org/abs/2402.11260} {\path{arXiv:2402.11260}}.
-\newline\urlprefix\url{https://arxiv.org/abs/2402.11260}
-
-\bibitem{140}
-W.~Zhao, S.~Wang, Y.~Hu, Y.~Zhao, B.~Qin, X.~Zhang, Q.~Yang, D.~Xu, W.~Che, \href{https://arxiv.org/abs/2401.08295}{Sapt: A shared attention framework for parameter-efficient continual learning of large language models} (2024).
-\newblock \href {http://arxiv.org/abs/2401.08295} {\path{arXiv:2401.08295}}.
-\newline\urlprefix\url{https://arxiv.org/abs/2401.08295}
-
 \bibitem{chen2020recall}
 S.~Chen, Y.~Hou, Y.~Cui, W.~Che, T.~Liu, X.~Yu, Recall and learn: Fine-tuning deep pretrained language models with less forgetting, arXiv preprint arXiv:2004.12651 (2020).
 
@@ -68,10 +54,21 @@ N.~Houlsby, A.~Giurgiu, S.~Jastrzebski, B.~Morrone, Q.~De~Laroussilhe, A.~Gesmun
 M.~Wistuba, P.~T. Sivaprasad, L.~Balles, G.~Zappella, Continual learning with low rank adaptation, arXiv preprint arXiv:2311.17601 (2023).
 
 \bibitem{i_lora}
-X.~Li, W.~Ren, W.~Qin, L.~Wang, T.~Zhao, R.~Hong, Analyzing and reducing catastrophic forgetting in parameter efficient tuning, in: ICASSP 2025-2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP), IEEE, 2025, pp. 1--5.
+X.~Li, W.~Ren, W.~Qin, L.~Wang, T.~Zhao, R.~Hong, Analyzing and reducing catastrophic forgetting in parameter efficient tuning, in: ICASSP 2025 - 2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP), 2025, pp. 1--5.
+\newblock \href {https://doi.org/10.1109/ICASSP49660.2025.10889361} {\path{doi:10.1109/ICASSP49660.2025.10889361}}.
 
 \bibitem{inf_lora}
 Y.-S. Liang, W.-J. Li, Inflora: Interference-free low-rank adaptation for continual learning, in: Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, 2024, pp. 23638--23647.
+
+\bibitem{234}
+S.~Yang, M.~A. Ali, C.-L. Wang, L.~Hu, D.~Wang, \href{https://arxiv.org/abs/2402.11260}{Moral: Moe augmented lora for llms' lifelong learning} (2024).
+\newblock \href {http://arxiv.org/abs/2402.11260} {\path{arXiv:2402.11260}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2402.11260}
+
+\bibitem{140}
+W.~Zhao, S.~Wang, Y.~Hu, Y.~Zhao, B.~Qin, X.~Zhang, Q.~Yang, D.~Xu, W.~Che, \href{https://arxiv.org/abs/2401.08295}{Sapt: A shared attention framework for parameter-efficient continual learning of large language models} (2024).
+\newblock \href {http://arxiv.org/abs/2401.08295} {\path{arXiv:2401.08295}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2401.08295}
 
 \bibitem{dmea}
 C.~Qin, C.~Chen, S.~Joty, Lifelong sequence generation with dynamic module expansion and adaptation, arXiv preprint arXiv:2310.09886 (2023).
@@ -106,9 +103,9 @@ A.~Grattafiori, A.~Dubey, A.~Jauhri, A.~Pandey, A.~Kadian, A.~Al-Dahle, A.~Letma
 \newline\urlprefix\url{https://arxiv.org/abs/2407.21783}
 
 \bibitem{qwen3}
-J.~Bai, S.~Bai, Y.~Chu, Z.~Cui, K.~Dang, X.~Deng, Y.~Fan, W.~Ge, Y.~Han, F.~Huang, B.~Hui, L.~Ji, M.~Li, J.~Lin, R.~Lin, D.~Liu, G.~Liu, C.~Lu, K.~Lu, J.~Ma, R.~Men, X.~Ren, X.~Ren, C.~Tan, S.~Tan, J.~Tu, P.~Wang, S.~Wang, W.~Wang, S.~Wu, B.~Xu, J.~Xu, A.~Yang, H.~Yang, J.~Yang, S.~Yang, Y.~Yao, B.~Yu, H.~Yuan, Z.~Yuan, J.~Zhang, X.~Zhang, Y.~Zhang, Z.~Zhang, C.~Zhou, J.~Zhou, X.~Zhou, T.~Zhu, \href{https://arxiv.org/abs/2309.16609}{Qwen technical report} (2023).
-\newblock \href {http://arxiv.org/abs/2309.16609} {\path{arXiv:2309.16609}}.
-\newline\urlprefix\url{https://arxiv.org/abs/2309.16609}
+A.~Yang, A.~Li, B.~Yang, B.~Zhang, B.~Hui, B.~Zheng, et~al., \href{https://arxiv.org/abs/2505.09388}{{Qwen3} technical report} (2025).
+\newblock \href {http://arxiv.org/abs/2505.09388} {\path{arXiv:2505.09388}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2505.09388}
 
 \bibitem{n2}
 J.~S.~B. Evans, Dual-processing accounts of reasoning, judgment, and social cognition, Annu. Rev. Psychol. 59~(1) (2008) 255--278.
