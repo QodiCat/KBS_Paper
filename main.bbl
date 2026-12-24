@@ -6,297 +6,155 @@
   \def\href#1#2{#2} \def\path#1{#1}\fi
 
 \bibitem{1}
-L.~Wang, X.~Zhang, H.~Su, J.~Zhu, \href{https://arxiv.org/abs/2302.00487}{A
-  comprehensive survey of continual learning: Theory, method and application}
-  (2024).
+L.~Wang, X.~Zhang, H.~Su, J.~Zhu, \href{https://arxiv.org/abs/2302.00487}{A comprehensive survey of continual learning: Theory, method and application} (2024).
 \newblock \href {http://arxiv.org/abs/2302.00487} {\path{arXiv:2302.00487}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2302.00487}
 
 \bibitem{2}
-Z.~Zhang, M.~Fang, L.~Chen, M.-R. Namazi-Rad, J.~Wang,
-  \href{https://arxiv.org/abs/2310.07343}{How do large language models capture
-  the ever-changing world knowledge? a review of recent advances} (2023).
+Z.~Zhang, M.~Fang, L.~Chen, M.-R. Namazi-Rad, J.~Wang, \href{https://arxiv.org/abs/2310.07343}{How do large language models capture the ever-changing world knowledge? a review of recent advances} (2023).
 \newblock \href {http://arxiv.org/abs/2310.07343} {\path{arXiv:2310.07343}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2310.07343}
 
 \bibitem{3}
-T.~He, J.~Liu, K.~Cho, M.~Ott, B.~Liu, J.~Glass, F.~Peng,
-  \href{https://arxiv.org/abs/1910.07117}{Analyzing the forgetting problem in
-  the pretrain-finetuning of dialogue response models} (2021).
+T.~He, J.~Liu, K.~Cho, M.~Ott, B.~Liu, J.~Glass, F.~Peng, \href{https://arxiv.org/abs/1910.07117}{Analyzing the forgetting problem in the pretrain-finetuning of dialogue response models} (2021).
 \newblock \href {http://arxiv.org/abs/1910.07117} {\path{arXiv:1910.07117}}.
 \newline\urlprefix\url{https://arxiv.org/abs/1910.07117}
 
 \bibitem{ewc_2017}
-J.~Kirkpatrick, R.~Pascanu, N.~Rabinowitz, J.~Veness, G.~Desjardins, A.~A.
-  Rusu, K.~Milan, J.~Quan, T.~Ramalho, A.~Grabska-Barwinska, D.~Hassabis,
-  C.~Clopath, D.~Kumaran, R.~Hadsell,
-  \href{http://dx.doi.org/10.1073/pnas.1611835114}{Overcoming catastrophic
-  forgetting in neural networks}, Proceedings of the National Academy of
-  Sciences 114~(13) (2017) 3521–3526.
-\newblock \href {https://doi.org/10.1073/pnas.1611835114}
-  {\path{doi:10.1073/pnas.1611835114}}.
+J.~Kirkpatrick, R.~Pascanu, N.~Rabinowitz, J.~Veness, G.~Desjardins, A.~A. Rusu, K.~Milan, J.~Quan, T.~Ramalho, A.~Grabska-Barwinska, D.~Hassabis, C.~Clopath, D.~Kumaran, R.~Hadsell, \href{http://dx.doi.org/10.1073/pnas.1611835114}{Overcoming catastrophic forgetting in neural networks}, Proceedings of the National Academy of Sciences 114~(13) (2017) 3521–3526.
+\newblock \href {https://doi.org/10.1073/pnas.1611835114} {\path{doi:10.1073/pnas.1611835114}}.
 \newline\urlprefix\url{http://dx.doi.org/10.1073/pnas.1611835114}
 
 \bibitem{mem_2022}
-X.~Jin, D.~Zhang, H.~Zhu, W.~Xiao, S.-W. Li, X.~Wei, A.~Arnold, X.~Ren,
-  \href{https://arxiv.org/abs/2110.08534}{Lifelong pretraining: Continually
-  adapting language models to emerging corpora} (2022).
+X.~Jin, D.~Zhang, H.~Zhu, W.~Xiao, S.-W. Li, X.~Wei, A.~Arnold, X.~Ren, \href{https://arxiv.org/abs/2110.08534}{Lifelong pretraining: Continually adapting language models to emerging corpora} (2022).
 \newblock \href {http://arxiv.org/abs/2110.08534} {\path{arXiv:2110.08534}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2110.08534}
 
 \bibitem{lora}
-E.~J. Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, W.~Chen,
-  \href{https://arxiv.org/abs/2106.09685}{Lora: Low-rank adaptation of large
-  language models} (2021).
+E.~J. Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, W.~Chen, \href{https://arxiv.org/abs/2106.09685}{Lora: Low-rank adaptation of large language models} (2021).
 \newblock \href {http://arxiv.org/abs/2106.09685} {\path{arXiv:2106.09685}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2106.09685}
 
-\bibitem{lester2021power}
-B.~Lester, R.~Al-Rfou, N.~Constant, The power of scale for parameter-efficient
-  prompt tuning, arXiv preprint arXiv:2104.08691 (2021).
-
-\bibitem{li2021prefix}
-X.~L. Li, P.~Liang, Prefix-tuning: Optimizing continuous prompts for
-  generation, arXiv preprint arXiv:2101.00190 (2021).
-
-\bibitem{pre_2024_cor}
-J.~Guo, C.~Zhou, R.~Zhang, J.~Chen, M.~de~Rijke, Y.~Fan, X.~Cheng,
-  \href{https://arxiv.org/abs/2402.16767}{Corpusbrain++: A continual generative
-  pre-training framework for knowledge-intensive language tasks} (2024).
-\newblock \href {http://arxiv.org/abs/2402.16767} {\path{arXiv:2402.16767}}.
-\newline\urlprefix\url{https://arxiv.org/abs/2402.16767}
-
-\bibitem{pre_2022_3}
-K.~Singhal, S.~Azizi, T.~Tu, S.~S. Mahdavi, J.~Wei, H.~W. Chung, N.~Scales,
-  A.~Tanwani, H.~Cole-Lewis, S.~Pfohl, P.~Payne, M.~Seneviratne, P.~Gamble,
-  C.~Kelly, N.~Scharli, A.~Chowdhery, P.~Mansfield, B.~A. y~Arcas, D.~Webster,
-  G.~S. Corrado, Y.~Matias, K.~Chou, J.~Gottweis, N.~Tomasev, Y.~Liu,
-  A.~Rajkomar, J.~Barral, C.~Semturs, A.~Karthikesalingam, V.~Natarajan,
-  \href{https://arxiv.org/abs/2212.13138}{Large language models encode clinical
-  knowledge} (2022).
-\newblock \href {http://arxiv.org/abs/2212.13138} {\path{arXiv:2212.13138}}.
-\newline\urlprefix\url{https://arxiv.org/abs/2212.13138}
-
 \bibitem{164}
-X.~Li, W.~Ren, W.~Qin, L.~Wang, T.~Zhao, R.~Hong, Analyzing and reducing
-  catastrophic forgetting in parameter efficient tuning, in: ICASSP 2025 - 2025
-  IEEE International Conference on Acoustics, Speech and Signal Processing
-  (ICASSP), 2025, pp. 1--5.
-\newblock \href {https://doi.org/10.1109/ICASSP49660.2025.10889361}
-  {\path{doi:10.1109/ICASSP49660.2025.10889361}}.
+X.~Li, W.~Ren, W.~Qin, L.~Wang, T.~Zhao, R.~Hong, Analyzing and reducing catastrophic forgetting in parameter efficient tuning, in: ICASSP 2025 - 2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP), 2025, pp. 1--5.
+\newblock \href {https://doi.org/10.1109/ICASSP49660.2025.10889361} {\path{doi:10.1109/ICASSP49660.2025.10889361}}.
 
 \bibitem{234}
-S.~Yang, M.~A. Ali, C.-L. Wang, L.~Hu, D.~Wang,
-  \href{https://arxiv.org/abs/2402.11260}{Moral: Moe augmented lora for llms'
-  lifelong learning} (2024).
+S.~Yang, M.~A. Ali, C.-L. Wang, L.~Hu, D.~Wang, \href{https://arxiv.org/abs/2402.11260}{Moral: Moe augmented lora for llms' lifelong learning} (2024).
 \newblock \href {http://arxiv.org/abs/2402.11260} {\path{arXiv:2402.11260}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2402.11260}
 
 \bibitem{140}
-W.~Zhao, S.~Wang, Y.~Hu, Y.~Zhao, B.~Qin, X.~Zhang, Q.~Yang, D.~Xu, W.~Che,
-  \href{https://arxiv.org/abs/2401.08295}{Sapt: A shared attention framework
-  for parameter-efficient continual learning of large language models} (2024).
+W.~Zhao, S.~Wang, Y.~Hu, Y.~Zhao, B.~Qin, X.~Zhang, Q.~Yang, D.~Xu, W.~Che, \href{https://arxiv.org/abs/2401.08295}{Sapt: A shared attention framework for parameter-efficient continual learning of large language models} (2024).
 \newblock \href {http://arxiv.org/abs/2401.08295} {\path{arXiv:2401.08295}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2401.08295}
 
-\bibitem{197}
-H.~Wang, H.~Lu, L.~Yao, D.~Gong,
-  \href{https://arxiv.org/abs/2403.18886}{Self-expansion of pre-trained models
-  with mixture of adapters for continual learning} (2025).
-\newblock \href {http://arxiv.org/abs/2403.18886} {\path{arXiv:2403.18886}}.
-\newline\urlprefix\url{https://arxiv.org/abs/2403.18886}
-
-\bibitem{n1}
-A.~I. Kinman, D.~N. Merryweather, S.~R. Erwin, R.~E. Campbell, K.~E. Sullivan,
-  L.~Kraus, M.~Kapustina, B.~N. Bristow, M.~Y. Zhang, M.~W. Elder, et~al.,
-  Atypical hippocampal excitatory neurons express and govern object memory,
-  Nature Communications 16~(1) (2025) 1195.
-
 \bibitem{175}
-Y.~Shen, Z.~Zhang, T.~Cao, S.~Tan, Z.~Chen, C.~Gan,
-  \href{https://arxiv.org/abs/2306.04640}{Moduleformer: Modularity emerges from
-  mixture-of-experts} (2023).
+Y.~Shen, Z.~Zhang, T.~Cao, S.~Tan, Z.~Chen, C.~Gan, \href{https://arxiv.org/abs/2306.04640}{Moduleformer: Modularity emerges from mixture-of-experts} (2023).
 \newblock \href {http://arxiv.org/abs/2306.04640} {\path{arXiv:2306.04640}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2306.04640}
 
 \bibitem{n2}
-J.~S.~B. Evans, Dual-processing accounts of reasoning, judgment, and social
-  cognition, Annu. Rev. Psychol. 59~(1) (2008) 255--278.
+J.~S.~B. Evans, Dual-processing accounts of reasoning, judgment, and social cognition, Annu. Rev. Psychol. 59~(1) (2008) 255--278.
 
 \bibitem{n3}
-B.~De~Martino, D.~Kumaran, B.~Seymour, R.~J. Dolan, Frames, biases, and
-  rational decision-making in the human brain, science 313~(5787) (2006)
-  684--687.
+B.~De~Martino, D.~Kumaran, B.~Seymour, R.~J. Dolan, Frames, biases, and rational decision-making in the human brain, science 313~(5787) (2006) 684--687.
 
 \bibitem{brown2020language}
-T.~Brown, B.~Mann, N.~Ryder, M.~Subbiah, J.~D. Kaplan, P.~Dhariwal,
-  A.~Neelakantan, P.~Shyam, G.~Sastry, A.~Askell, et~al., Language models are
-  few-shot learners, Advances in neural information processing systems 33
-  (2020) 1877--1901.
+T.~Brown, B.~Mann, N.~Ryder, M.~Subbiah, J.~D. Kaplan, P.~Dhariwal, A.~Neelakantan, P.~Shyam, G.~Sastry, A.~Askell, et~al., Language models are few-shot learners, Advances in neural information processing systems 33 (2020) 1877--1901.
 
 \bibitem{tonmoy2024comprehensivesurveyhallucinationmitigation}
-S.~M. T.~I. Tonmoy, S.~M.~M. Zaman, V.~Jain, A.~Rani, V.~Rawte, A.~Chadha,
-  A.~Das, \href{https://arxiv.org/abs/2401.01313}{A comprehensive survey of
-  hallucination mitigation techniques in large language models} (2024).
+S.~M. T.~I. Tonmoy, S.~M.~M. Zaman, V.~Jain, A.~Rani, V.~Rawte, A.~Chadha, A.~Das, \href{https://arxiv.org/abs/2401.01313}{A comprehensive survey of hallucination mitigation techniques in large language models} (2024).
 \newblock \href {http://arxiv.org/abs/2401.01313} {\path{arXiv:2401.01313}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2401.01313}
 
 \bibitem{rw2}
-Y.~Huang, Y.~Zhang, J.~Chen, X.~Wang, D.~Yang, Continual learning for text
-  classification with information disentanglement based regularization, arXiv
-  preprint arXiv:2104.05489 (2021).
+Y.~Huang, Y.~Zhang, J.~Chen, X.~Wang, D.~Yang, Continual learning for text classification with information disentanglement based regularization, arXiv preprint arXiv:2104.05489 (2021).
 
 \bibitem{rw3}
-D.-W. Zhou, H.-L. Sun, J.~Ning, H.-J. Ye, D.-C. Zhan, Continual learning with
-  pre-trained models: A survey, arXiv preprint arXiv:2401.16386 (2024).
+D.-W. Zhou, H.-L. Sun, J.~Ning, H.-J. Ye, D.-C. Zhan, Continual learning with pre-trained models: A survey, arXiv preprint arXiv:2401.16386 (2024).
 
 \bibitem{chen2020recall}
-S.~Chen, Y.~Hou, Y.~Cui, W.~Che, T.~Liu, X.~Yu, Recall and learn: Fine-tuning
-  deep pretrained language models with less forgetting, arXiv preprint
-  arXiv:2004.12651 (2020).
+S.~Chen, Y.~Hou, Y.~Cui, W.~Che, T.~Liu, X.~Yu, Recall and learn: Fine-tuning deep pretrained language models with less forgetting, arXiv preprint arXiv:2004.12651 (2020).
 
 \bibitem{liu2023class}
-Q.~Liu, Y.~Hao, X.~Liu, B.~Li, D.~Sui, S.~He, K.~Liu, J.~Zhao, X.~Chen,
-  N.~Zhang, et~al., Class lifelong learning for intent detection via structure
-  consolidation networks, in: Findings of the Association for Computational
-  Linguistics: ACL 2023, 2023, pp. 293--306.
+Q.~Liu, Y.~Hao, X.~Liu, B.~Li, D.~Sui, S.~He, K.~Liu, J.~Zhao, X.~Chen, N.~Zhang, et~al., Class lifelong learning for intent detection via structure consolidation networks, in: Findings of the Association for Computational Linguistics: ACL 2023, 2023, pp. 293--306.
 
 \bibitem{liu2021domain}
-Q.~Liu, P.~Cao, C.~Liu, J.~Chen, X.~Cai, F.~Yang, S.~He, K.~Liu, J.~Zhao,
-  Domain-lifelong learning for dialogue state tracking via knowledge
-  preservation networks, in: Proceedings of the 2021 conference on empirical
-  methods in natural language processing, 2021, pp. 2301--2311.
+Q.~Liu, P.~Cao, C.~Liu, J.~Chen, X.~Cai, F.~Yang, S.~He, K.~Liu, J.~Zhao, Domain-lifelong learning for dialogue state tracking via knowledge preservation networks, in: Proceedings of the 2021 conference on empirical methods in natural language processing, 2021, pp. 2301--2311.
 
 \bibitem{qin2021lfpt5}
-C.~Qin, S.~Joty, Lfpt5: A unified framework for lifelong few-shot language
-  learning based on prompt tuning of t5, arXiv preprint arXiv:2110.07298
-  (2021).
+C.~Qin, S.~Joty, Lfpt5: A unified framework for lifelong few-shot language learning based on prompt tuning of t5, arXiv preprint arXiv:2110.07298 (2021).
 
 \bibitem{huang2024mitigating}
-J.~Huang, L.~Cui, A.~Wang, C.~Yang, X.~Liao, L.~Song, J.~Yao, J.~Su, Mitigating
-  catastrophic forgetting in large language models with self-synthesized
-  rehearsal, arXiv preprint arXiv:2403.01244 (2024).
+J.~Huang, L.~Cui, A.~Wang, C.~Yang, X.~Liao, L.~Song, J.~Yao, J.~Su, Mitigating catastrophic forgetting in large language models with self-synthesized rehearsal, arXiv preprint arXiv:2403.01244 (2024).
 
 \bibitem{zheng2024beyond}
-J.~Zheng, Q.~Ma, Z.~Liu, B.~Wu, H.~Feng, Beyond anti-forgetting: Multimodal
-  continual instruction tuning with positive forward transfer, arXiv preprint
-  arXiv:2401.09181 (2024).
+J.~Zheng, Q.~Ma, Z.~Liu, B.~Wu, H.~Feng, Beyond anti-forgetting: Multimodal continual instruction tuning with positive forward transfer, arXiv preprint arXiv:2401.09181 (2024).
 
 \bibitem{wang2023orthogonal}
-X.~Wang, T.~Chen, Q.~Ge, H.~Xia, R.~Bao, R.~Zheng, Q.~Zhang, T.~Gui, X.~Huang,
-  Orthogonal subspace learning for language model continual learning, arXiv
-  preprint arXiv:2310.14152 (2023).
+X.~Wang, T.~Chen, Q.~Ge, H.~Xia, R.~Bao, R.~Zheng, Q.~Zhang, T.~Gui, X.~Huang, Orthogonal subspace learning for language model continual learning, arXiv preprint arXiv:2310.14152 (2023).
 
 \bibitem{wistuba2023continual}
-M.~Wistuba, P.~T. Sivaprasad, L.~Balles, G.~Zappella, Continual learning with
-  low rank adaptation, arXiv preprint arXiv:2311.17601 (2023).
+M.~Wistuba, P.~T. Sivaprasad, L.~Balles, G.~Zappella, Continual learning with low rank adaptation, arXiv preprint arXiv:2311.17601 (2023).
 
 \bibitem{touvron2023llama}
-H.~Touvron, T.~Lavril, G.~Izacard, X.~Martinet, M.-A. Lachaux, T.~Lacroix,
-  B.~Rozi{\`e}re, N.~Goyal, E.~Hambro, F.~Azhar, et~al., Llama: Open and
-  efficient foundation language models, arXiv preprint arXiv:2302.13971 (2023).
+H.~Touvron, T.~Lavril, G.~Izacard, X.~Martinet, M.-A. Lachaux, T.~Lacroix, B.~Rozi{\`e}re, N.~Goyal, E.~Hambro, F.~Azhar, et~al., Llama: Open and efficient foundation language models, arXiv preprint arXiv:2302.13971 (2023).
 
 \bibitem{zeng2022glm}
-A.~Zeng, X.~Liu, Z.~Du, Z.~Wang, H.~Lai, M.~Ding, Z.~Yang, Y.~Xu, W.~Zheng,
-  X.~Xia, et~al., Glm-130b: An open bilingual pre-trained model, arXiv preprint
-  arXiv:2210.02414 (2022).
+A.~Zeng, X.~Liu, Z.~Du, Z.~Wang, H.~Lai, M.~Ding, Z.~Yang, Y.~Xu, W.~Zheng, X.~Xia, et~al., Glm-130b: An open bilingual pre-trained model, arXiv preprint arXiv:2210.02414 (2022).
 
 \bibitem{houlsby2019parameter}
-N.~Houlsby, A.~Giurgiu, S.~Jastrzebski, B.~Morrone, Q.~De~Laroussilhe,
-  A.~Gesmundo, M.~Attariyan, S.~Gelly, Parameter-efficient transfer learning
-  for nlp, in: International conference on machine learning, PMLR, 2019, pp.
-  2790--2799.
+N.~Houlsby, A.~Giurgiu, S.~Jastrzebski, B.~Morrone, Q.~De~Laroussilhe, A.~Gesmundo, M.~Attariyan, S.~Gelly, Parameter-efficient transfer learning for nlp, in: International conference on machine learning, PMLR, 2019, pp. 2790--2799.
 
 \bibitem{badola2022parameter}
-K.~Badola, S.~Dave, P.~Talukdar, Parameter-efficient finetuning for robust
-  continual multilingual learning, arXiv preprint arXiv:2209.06767 (2022).
+K.~Badola, S.~Dave, P.~Talukdar, Parameter-efficient finetuning for robust continual multilingual learning, arXiv preprint arXiv:2209.06767 (2022).
 
 \bibitem{ke2023sub}
-Z.~Ke, B.~Liu, W.~Xiong, A.~Celikyilmaz, H.~Li, Sub-network discovery and
-  soft-masking for continual learning of mixed tasks, arXiv preprint
-  arXiv:2310.09436 (2023).
+Z.~Ke, B.~Liu, W.~Xiong, A.~Celikyilmaz, H.~Li, Sub-network discovery and soft-masking for continual learning of mixed tasks, arXiv preprint arXiv:2310.09436 (2023).
 
 \bibitem{i_lora}
-X.~Li, W.~Ren, W.~Qin, L.~Wang, T.~Zhao, R.~Hong, Analyzing and reducing
-  catastrophic forgetting in parameter efficient tuning, in: ICASSP 2025-2025
-  IEEE International Conference on Acoustics, Speech and Signal Processing
-  (ICASSP), IEEE, 2025, pp. 1--5.
+X.~Li, W.~Ren, W.~Qin, L.~Wang, T.~Zhao, R.~Hong, Analyzing and reducing catastrophic forgetting in parameter efficient tuning, in: ICASSP 2025-2025 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP), IEEE, 2025, pp. 1--5.
 
 \bibitem{inf_lora}
-Y.-S. Liang, W.-J. Li, Inflora: Interference-free low-rank adaptation for
-  continual learning, in: Proceedings of the IEEE/CVF Conference on Computer
-  Vision and Pattern Recognition, 2024, pp. 23638--23647.
+Y.-S. Liang, W.-J. Li, Inflora: Interference-free low-rank adaptation for continual learning, in: Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition, 2024, pp. 23638--23647.
 
 \bibitem{attention}
-A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N. Gomez,
-  L.~Kaiser, I.~Polosukhin, \href{http://arxiv.org/abs/1706.03762}{Attention is
-  all you need}, CoRR abs/1706.03762 (2017).
+A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N. Gomez, L.~Kaiser, I.~Polosukhin, \href{http://arxiv.org/abs/1706.03762}{Attention is all you need}, CoRR abs/1706.03762 (2017).
 \newblock \href {http://arxiv.org/abs/1706.03762} {\path{arXiv:1706.03762}}.
 \newline\urlprefix\url{http://arxiv.org/abs/1706.03762}
 
 \bibitem{bahdanau2014neural}
-Bahdanau, Dzmitry, Cho, Kyunghyun, Bengio, Yoshua, Neural machine translation
-  by jointly learning to align and translate, arXiv preprint arXiv:1409.0473
-  (2014).
+Bahdanau, Dzmitry, Cho, Kyunghyun, Bengio, Yoshua, Neural machine translation by jointly learning to align and translate, arXiv preprint arXiv:1409.0473 (2014).
 
 \bibitem{lahitani2016cosine}
-Lahitani, A.~Rizqi, Permanasari, A.~Erna, Setiawan, N.~Akhmad, Cosine
-  similarity to determine similarity measure: Study case in online essay
-  assessment, in: 2016 4th International conference on cyber and IT service
-  management, IEEE, 2016, pp. 1--6.
+Lahitani, A.~Rizqi, Permanasari, A.~Erna, Setiawan, N.~Akhmad, Cosine similarity to determine similarity measure: Study case in online essay assessment, in: 2016 4th International conference on cyber and IT service management, IEEE, 2016, pp. 1--6.
 
 \bibitem{casanueva2020efficient}
-I.~Casanueva, T.~Tem{\v{c}}inas, D.~Gerz, M.~Henderson, I.~Vuli{\'c}, Efficient
-  intent detection with dual sentence encoders, arXiv preprint arXiv:2003.04807
-  (2020).
+I.~Casanueva, T.~Tem{\v{c}}inas, D.~Gerz, M.~Henderson, I.~Vuli{\'c}, Efficient intent detection with dual sentence encoders, arXiv preprint arXiv:2003.04807 (2020).
 
 \bibitem{han2018fewrel}
-X.~Han, H.~Zhu, P.~Yu, Z.~Wang, Y.~Yao, Z.~Liu, M.~Sun, Fewrel: A large-scale
-  supervised few-shot relation classification dataset with state-of-the-art
-  evaluation, arXiv preprint arXiv:1810.10147 (2018).
+X.~Han, H.~Zhu, P.~Yu, Z.~Wang, Y.~Yao, Z.~Liu, M.~Sun, Fewrel: A large-scale supervised few-shot relation classification dataset with state-of-the-art evaluation, arXiv preprint arXiv:1810.10147 (2018).
 
 \bibitem{ding2021few}
-N.~Ding, G.~Xu, Y.~Chen, X.~Wang, X.~Han, P.~Xie, H.-T. Zheng, Z.~Liu,
-  Few-nerd: A few-shot named entity recognition dataset, arXiv preprint
-  arXiv:2105.07464 (2021).
+N.~Ding, G.~Xu, Y.~Chen, X.~Wang, X.~Han, P.~Xie, H.-T. Zheng, Z.~Liu, Few-nerd: A few-shot named entity recognition dataset, arXiv preprint arXiv:2105.07464 (2021).
 
 \bibitem{ethayarajh2019contextual}
-K.~Ethayarajh, How contextual are contextualized word representations?
-  comparing the geometry of bert, elmo, and gpt-2 embeddings, arXiv preprint
-  arXiv:1909.00512 (2019).
+K.~Ethayarajh, How contextual are contextualized word representations? comparing the geometry of bert, elmo, and gpt-2 embeddings, arXiv preprint arXiv:1909.00512 (2019).
 
 \bibitem{derpp}
-P.~Buzzega, M.~Boschini, A.~Porrello, D.~Abati, S.~Calderara, Dark experience
-  for general continual learning: a strong, simple baseline, Advances in neural
-  information processing systems 33 (2020) 15920--15930.
+P.~Buzzega, M.~Boschini, A.~Porrello, D.~Abati, S.~Calderara, Dark experience for general continual learning: a strong, simple baseline, Advances in neural information processing systems 33 (2020) 15920--15930.
 
 \bibitem{dmea}
-C.~Qin, C.~Chen, S.~Joty, Lifelong sequence generation with dynamic module
-  expansion and adaptation, arXiv preprint arXiv:2310.09886 (2023).
+C.~Qin, C.~Chen, S.~Joty, Lifelong sequence generation with dynamic module expansion and adaptation, arXiv preprint arXiv:2310.09886 (2023).
 
 \bibitem{grattafiori2024llama3herdmodels}
-A.~Grattafiori, A.~Dubey, A.~Jauhri, A.~Pandey, A.~Kadian, A.~Al-Dahle,
-  A.~Letman, A.~Mathur, A.~Schelten, A.~Vaughan, A.~Yang, A.~Fan, A.~Goyal,
-  A.~Hartshorn, A.~Yang, A.~Mitra, A.~Sravankumar, A.~Korenev, A.~Hinsvark,
-  A.~Rao, A.~Zhang, A.~Rodriguez, A.~Gregerson, A.~Spataru, B.~Roziere,
-  B.~Biron, B.~Tang, B.~Chern, C.~Caucheteux, C.~Nayak, C.~Bi, C.~Marra,
-  C.~McConnell, C.~Keller, C.~Touret, C.~Wu, C.~Wong, C.~C. Ferrer,
-  C.~Nikolaidis, D.~Allonsius, D.~Song, D.~Pintz, D.~Livshits, D.~Wyatt,
-  D.~Esiobu, D.~Choudhary, D.~Mahajan, D.~Garcia-Olano, D.~Perino, D.~Hupkes,
-  E.~Lakomkin, E.~AlBadawy, E.~Lobanova, E.~Dinan, E.~M. Smith, F.~Radenovic,
-  F.~Guzmán, F.~Zhang, G.~Synnaeve, G.~Lee,
-  \href{https://arxiv.org/abs/2407.21783}{The llama 3 herd of models} (2024).
+A.~Grattafiori, A.~Dubey, A.~Jauhri, A.~Pandey, A.~Kadian, A.~Al-Dahle, A.~Letman, A.~Mathur, A.~Schelten, A.~Vaughan, A.~Yang, A.~Fan, A.~Goyal, A.~Hartshorn, A.~Yang, A.~Mitra, A.~Sravankumar, A.~Korenev, A.~Hinsvark, A.~Rao, A.~Zhang, A.~Rodriguez, A.~Gregerson, A.~Spataru, B.~Roziere, B.~Biron, B.~Tang, B.~Chern, C.~Caucheteux, C.~Nayak, C.~Bi, C.~Marra, C.~McConnell, C.~Keller, C.~Touret, C.~Wu, C.~Wong, C.~C. Ferrer, C.~Nikolaidis, D.~Allonsius, D.~Song, D.~Pintz, D.~Livshits, D.~Wyatt, D.~Esiobu, D.~Choudhary, D.~Mahajan, D.~Garcia-Olano, D.~Perino, D.~Hupkes, E.~Lakomkin, E.~AlBadawy, E.~Lobanova, E.~Dinan, E.~M. Smith, F.~Radenovic, F.~Guzmán, F.~Zhang, G.~Synnaeve, G.~Lee, \href{https://arxiv.org/abs/2407.21783}{The llama 3 herd of models} (2024).
 \newblock \href {http://arxiv.org/abs/2407.21783} {\path{arXiv:2407.21783}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2407.21783}
 
 \bibitem{qwen3}
-J.~Bai, S.~Bai, Y.~Chu, Z.~Cui, K.~Dang, X.~Deng, Y.~Fan, W.~Ge, Y.~Han,
-  F.~Huang, B.~Hui, L.~Ji, M.~Li, J.~Lin, R.~Lin, D.~Liu, G.~Liu, C.~Lu, K.~Lu,
-  J.~Ma, R.~Men, X.~Ren, X.~Ren, C.~Tan, S.~Tan, J.~Tu, P.~Wang, S.~Wang,
-  W.~Wang, S.~Wu, B.~Xu, J.~Xu, A.~Yang, H.~Yang, J.~Yang, S.~Yang, Y.~Yao,
-  B.~Yu, H.~Yuan, Z.~Yuan, J.~Zhang, X.~Zhang, Y.~Zhang, Z.~Zhang, C.~Zhou,
-  J.~Zhou, X.~Zhou, T.~Zhu, \href{https://arxiv.org/abs/2309.16609}{Qwen
-  technical report} (2023).
+J.~Bai, S.~Bai, Y.~Chu, Z.~Cui, K.~Dang, X.~Deng, Y.~Fan, W.~Ge, Y.~Han, F.~Huang, B.~Hui, L.~Ji, M.~Li, J.~Lin, R.~Lin, D.~Liu, G.~Liu, C.~Lu, K.~Lu, J.~Ma, R.~Men, X.~Ren, X.~Ren, C.~Tan, S.~Tan, J.~Tu, P.~Wang, S.~Wang, W.~Wang, S.~Wu, B.~Xu, J.~Xu, A.~Yang, H.~Yang, J.~Yang, S.~Yang, Y.~Yao, B.~Yu, H.~Yuan, Z.~Yuan, J.~Zhang, X.~Zhang, Y.~Zhang, Z.~Zhang, C.~Zhou, J.~Zhou, X.~Zhou, T.~Zhu, \href{https://arxiv.org/abs/2309.16609}{Qwen technical report} (2023).
 \newblock \href {http://arxiv.org/abs/2309.16609} {\path{arXiv:2309.16609}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2309.16609}
 
