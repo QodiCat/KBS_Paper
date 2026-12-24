@@ -1,0 +1,2 @@
+﻿run_id,dataset,backbone,seed,order_id,split_id,expert_config,router_config,gate,loss,memory_policy,capacity,replay_batch,prompt_budget,stage,checkpoint,hardware,precision,steps,elapsed_s,status
+TBD,Banking77,Llama-3-8B,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,TBD,UNVERIFIED
