@@ -1,4 +1,6 @@
 /tmp/pdfs/
+/tmp/v4work/
+node_modules/
 /output/pdf/main.pdf
 /main.pdf
 *.aux

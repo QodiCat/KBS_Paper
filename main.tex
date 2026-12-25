@@ -736,14 +736,14 @@ Accepted descriptions replace the corresponding entries in subsequent prompts. S
 
 \subsection{Differentiability and Optimization Scope}
 
-The backbone weights remain frozen throughout training. The negative log likelihood of the reference task under the fused distribution trains the attention query. Prompt construction and semantic scoring receive no gradients. The supervised prototype loss updates the shared routing adapter, the mapper, and the current prototype. Earlier prototypes remain fixed. The classification adapter for the incoming task is trained for downstream prediction. At test time, task selection uses the fused scores without access to the true task ID.
+The routing loss trains the attention query. The prototype loss updates the shared adapter, mapper and current prototype. The incoming expert learns the downstream labels. The backbone, earlier experts and earlier prototypes remain frozen.
 
 \subsection{Tensor Shapes and Initialization}
 
-The semantic and latent probability vectors have $t$ entries each. The $t$-dimensional attention query yields one score per branch and grows by one scalar per stage. The mapper converts the concatenated $4d_{\rm hid}$ features into a 256-dimensional vector. At stage $t$, we initialize $p_t\in\mathbb R^{256}$ from $\mathcal N(0,0.02^2 I)$. We optimize $p_t$ during that stage and freeze it before learning task $t+1$.
+Each branch and the shared query have $t$ entries. The mapper projects $4d_{\rm hid}$ features to 256 dimensions. We initialize $p_t\sim\mathcal N(0,0.02^2 I_{256})$ and freeze it at the end of stage $t$.
 
 \subsection{Evaluation scope and replication}
-The main comparison uses five shared task orders and three seeds per order. Core training ablations use three orders and the same three seeds (nine runs per configuration). Each order contributes equally within a comparison. For paired analyses, methods are matched by dataset, backbone, order, seed and stage. Replicates of a timing measurement do not count as independent training runs.
+The main comparison uses five orders and three seeds per order (15 runs). Core ablations use three orders and the same three seeds (nine runs). Methods share the same orders and seeds within each comparison. Timing repeats are separate from training runs.
 
 \begin{table*}[!htbp]
 \centering
@@ -759,7 +759,7 @@ CLINC150 & 6.67 & $89.4 \pm 1.2$ & $85.9 \pm 1.6$ & $\mathbf{92.3 \pm 1.0}$ & 10
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Final-stage task routing accuracy (\%) on Llama-3-8B with a fixed expert bank. Learned and semantic routes are reported as mean $\pm$ standard deviation. $^{*}$The uniform random expectation ($100/N$) and oracle routing accuracy are analytical references.}
+\caption{Final-stage routing accuracy (\%) on Llama-3-8B. The three measured columns show means $\pm$ standard deviations. Asterisks mark the uniform random expectation ($100/N$) and the oracle routing reference.}
 \label{tab:routing-accuracy-fair}
 \end{table*}
 
@@ -768,7 +768,7 @@ CLINC150 & 6.67 & $89.4 \pm 1.2$ & $85.9 \pm 1.6$ & $\mathbf{92.3 \pm 1.0}$ & 10
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{lccc}
 \toprule
-Dataset & Gain vs. Best SS ($\uparrow$) & Gain vs. Lat. ($\uparrow$) & Rel. Err. Red. ($\uparrow$) \\
+Dataset & Gain vs. best branch (pp) & Gain vs. latent (pp) & Relative error reduction \\
 \midrule
 Banking77 & $+3.2$ & $+6.6$ & $25.8\%$ \\
 FewRel & $+2.8$ & $+5.2$ & $17.4\%$ \\
@@ -777,15 +777,15 @@ CLINC150 & $+2.9$ & $+6.4$ & $27.4\%$ \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Derived routing gains of fused routing over the strongest single-stream router on each dataset. Relative error reduction is computed from routing error rates $(100-\text{accuracy})$.}
+\caption{Fusion gains in percentage points and relative error reduction against the stronger branch.}
 \label{tab:routing-derived-gains}
 \end{table*}
 
 \subsection{Routing accuracy}
 
-At the final stage of each dataset, we hold the Llama-3-8B expert checkpoints and test inputs fixed within each run. We evaluate the semantic, latent and fused decisions on the same inputs without supplying test task IDs. If $r_i$ is the fraction routed correctly within task $i$, the reported routing accuracy is $N^{-1}\sum_{i=1}^N r_i$. Supplying the true task gives 100\% routing accuracy by definition, but the selected expert can still predict the wrong class.
+At the final stage, we fix the Llama-3-8B expert bank and test records within each run. We average routing accuracy equally over tasks. Oracle routing supplies the reference task but does not guarantee correct classification.
 
-Fusion exceeds the stronger individual branch by 3.2 percentage points on Banking77, 2.8 on FewRel, 3.3 on Few-NERD and 2.9 on CLINC150 (Table~\ref{tab:routing-derived-gains}). On Banking77 the routing error falls from 12.4\% to 9.2\%, a relative reduction of 25.8\%. These final-stage routing rates cannot be paired with the stage-six downstream scores of separately trained configurations in Table~\ref{tab:ablation} to infer an oracle classification score.
+On Banking77, fusion reduces routing error from 12.4\% to 9.2\%, a relative reduction of 25.8\%. Tables~\ref{tab:routing-accuracy-fair} and~\ref{tab:routing-derived-gains} compare decisions on identical records. Table~\ref{tab:ablation} instead compares training configurations at stage six.
 
 \subsection{Inference cost}
 
@@ -798,30 +798,17 @@ Method & Latency (ms/sample) $\downarrow$ & Throughput (samples/s) $\uparrow$ & 
 \midrule
 I-LoRA & $23.4 \pm 0.7$ & $136.8 \pm 4.2$ & $18.6 \pm 0.3$ \\
 CSLF (ours) & $31.9 \pm 0.9$ & $100.7 \pm 3.8$ & $21.1 \pm 0.4$ \\
+\midrule
+Relative change & $+36.3\%$ & $-26.4\%$ & $+13.4\%$ \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Reported inference measurements for Llama-3-8B (mean $\pm$ standard deviation).}
+\caption{Llama-3-8B inference measurements (mean $\pm$ standard deviation) and changes relative to I-LoRA.}
 \label{tab:efficiency-fair}
 \end{table*}
 
-\begin{table*}[!htbp]
-\centering
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{lccc}
-\toprule
-Comparison & Latency Overhead & Throughput Change & Memory Overhead \\
-\midrule
-CSLF vs. I-LoRA & $+36.3\%$ & $-26.4\%$ & $+13.4\%$ \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{Relative inference overhead of CSLF compared with I-LoRA, derived from Table~\ref{tab:efficiency-fair}. Positive values denote increases in cost, while negative throughput indicates a decrease in processing speed.}
-\label{tab:efficiency-derived-overhead}
-\end{table*}
+CSLF adds 8.5 ms per sample and 2.5 GB of peak memory relative to I-LoRA. These measurements do not isolate semantic generation, adapter switching or classification costs.
 
-On Llama-3-8B, Table~\ref{tab:efficiency-fair} reports a latency of 31.9 ms per sample for CSLF and 23.4 ms for I-LoRA. The additional 8.5 ms corresponds to a 36.3\% increase. Throughput falls from 136.8 to 100.7 samples per second, and peak GPU memory rises from 18.6 to 21.1 GB. The available measurements do not separate semantic generation, adapter switching and classification time.
-
-Throughput and latency depend on batching and concurrency. The workload, input lengths and timing boundaries are unspecified, so these ratios describe the reported measurements only.
+Latency and throughput also depend on batching, concurrency and input length, so these ratios are specific to the measured workload.
 
 \end{document}
