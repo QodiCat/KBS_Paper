@@ -22,7 +22,7 @@
 \author{Anonymous}
 
 \begin{abstract}
-Mitigating catastrophic forgetting in continual learning is crucial. Existing methods have made breakthroughs by separating and fine-tuning parameters for different tasks. However, we observe that parameter separation is not truly achieved. The interference among categorical distributions across task-specific models leads to performance degradation as the number of tasks increases. Additionally, their task classification only relies on parameter-level learning, neglecting the model's inherent prior knowledge at semantic level. Inspired by the dual-process theory in cognitive science, we propose a novel architecture: Cognitive-Semantic and Latent-Feature dual-stream synergistic architecture (CSLF), which focuses on achieving correct task classification and true parameter separation. CSLF performs task classification prior to routing samples to task-specific models, avoiding the interference among categorical distributions generated from different task-specific models. Through dynamic task category semantic extraction module and task latent feature abstraction module, CSLF can fully leverage the model's task semantic space and feature mapping space simultaneously. Moreover, an adaptive gated fusion mechanism is integrated in CSLF to better fuse information from both spaces, further improving CSLF's task classification capability. Experiments across various downstream tasks demonstrate the superiority of CSLF, establishing it as a promising paradigm for continual learning by merging semantic and latent features.
+A frozen classifier can retain a correct answer while a continual learner loses access to it. We decompose backward transfer into changes in accuracy under correct task selection and changes in the loss attributable to routing. When experts have disjoint output labels and their predictions remain fixed, growth in this routing loss fully determines forgetting. Cognitive-Semantic and Latent-Feature Collaboration (CSLF) combines a frozen backbone's assessment of task descriptions with distances to learned task prototypes. A gate weights the two branches, and routing mistakes guide replay. Across four benchmarks and two backbones, reported final mean accuracies exceed the strongest listed baselines by 0.56--10.69 percentage points. On Llama-3-8B, fusion exceeds the stronger branch by 2.8--3.3 points in task selection. The aggregate scores leave open how many previously correct predictions fusion preserves over time.
 
 \end{abstract}
 \end{frontmatter}
@@ -57,7 +57,7 @@ We derive a decomposition that separates changes in expert accuracy from changes
 This observation motivates a choice about which examples to retain. An error made by the semantic branch can disappear after fusion, whereas a correct semantic decision can be overturned by the latent branch. Selecting examples from the errors of either branch alone treats these cases differently from selecting the errors that survive fusion. CSLF uses the latter signal to determine which examples merit additional storage alongside a random sample of earlier data.
 
 \begin{itemize}
-\item We distinguish errors in task selection from classification errors within the correct expert in class-incremental learning.
+\item We decompose backward transfer into changes in expert accuracy and changes in access to correct expert predictions. We specify when the latter fully determines forgetting.
 \item We combine semantic scores from the unadapted backbone with distances to task prototypes learned through a shared routing adapter. Completed prototypes remain fixed as the router learns from new and replayed examples.
 \item We use first-pass semantic errors to adjust the share of memory reserved for difficult examples, which we identify from fused routing mistakes.
 \end{itemize}
@@ -138,6 +138,12 @@ A_{i,N}-A_{i,i}=(O_{i,N}-O_{i,i})-(G_{i,N}-G_{i,i}).
 Averaging over the first $N-1$ tasks yields the corresponding decomposition of backward transfer. The first difference measures the change when the correct expert is supplied at both stages. The second measures the growth of the gap attributable to selection. An expert can already be difficult to select at acquisition, so the final gap alone does not measure the loss of access over time.
 
 If the expert, backbone, input formatting, and deterministic decoding rule remain identical, the oracle prediction on an unchanged input must also remain identical. Under these conditions, a change in oracle accuracy provides a practical check on the evaluation pipeline. In particular, altering the allowed label strings between stages can change a prediction even with identical weights.
+
+For $X\in\{O,G\}$, write $\Delta X$ for the mean of $X_{i,N}-X_{i,i}$ over $i=1,\ldots,N-1$, with the same test records and equal task weights at both stages. Then
+\begin{equation}\label{eq:bwt-gap}
+\mathrm{BWT}_N=\Delta O-\Delta G.
+\end{equation}
+Under the invariance conditions above, $\Delta O=0$ and $\mathrm{BWT}_N=-\Delta G$. Only routing changes on inputs the intended expert can solve affect retention. Baselines that update earlier classifiers need not satisfy this condition.
 
 \subsection{Architecture overview}
 Figure~\ref{fig:framework} distinguishes the frozen backbone $F$, a single shared routing adapter $A_r$, and task-specific adapters $A_1,\ldots,A_t$. The semantic branch queries $F$ with all adapters disabled. The latent branch enables only $A_r$. Both branches score the same $t$ tasks in the same order. After fusion, we disable $A_r$ and enable $A_{\hat k}$ for downstream prediction. Neither routing branch receives the test task identity.
@@ -346,7 +352,8 @@ At the start of stage $t$, we register the new label set and initialize $A_t$ an
 
 \subsection{Experimental Settings}
 
-We evaluate four benchmarks. The main comparison crosses five task orders per dataset with three random seeds (13, 42 and 87), yielding 15 runs per method, backbone and dataset. All methods use the same orders and seeds. We calculate metrics within each run before averaging across runs.
+\paragraph{Scope of the evidence.}
+The available aggregate scores do not establish the historical run counts, the correspondence between checkpoints and the routing implementation in Section~3, or the split used for the coefficient sweep. We interpret differences descriptively. Appendix~\ref{sec:replication} specifies a paired replication design. Pending entries require new measurements or recovery of the original records.
 \subsubsection{Datasets.}
 Banking77~\cite{casanueva2020efficient} and CLINC150~\cite{larson2019clinc} cover banking and multi-domain intent classification, respectively. We divide Banking77 into seven tasks of eleven intents each. We split CLINC150 into 15 tasks of 10 intents each. FewRel~\cite{han2018fewrel} comprises eight tasks of ten relation classes each. We group the 66 entity types in Few-NERD~\cite{ding2021few} into 11 tasks of six types each.
 
@@ -358,7 +365,7 @@ We use Few-NERD for single-label entity typing. Each example identifies one targ
 We use sequential fine-tuning (SEQ) as a reference. EWC~\cite{ewc_2017} constrains updates, and DER++~\cite{derpp} uses replay. We also compare DMEA~\cite{dmea}, InfLoRA~\cite{inf_lora}, and I-LoRA~\cite{i_lora}. We adapt InfLoRA to the NLP tasks in this study. These comparisons measure the performance of the full prediction pipeline.
 
 \subsubsection{Implementation Details.}
-We freeze the backbone weights and disable all adapters for semantic routing. The latent branch uses a shared routing LoRA and a two-layer mapper with a 256-dimensional output. We train this branch on current and replayed examples while holding earlier prototypes fixed. After routing, a task-specific LoRA performs classification.
+In the proposed configuration, we freeze the backbone weights and disable all adapters for semantic routing. The latent branch uses a shared routing LoRA and a two-layer mapper with a 256-dimensional output. We train this branch on current and replayed examples while holding earlier prototypes fixed. After routing, a task-specific LoRA performs classification.
 \subsubsection{Backbones.}
 We evaluate Llama-3-8B~\cite{grattafiori2024llama3herdmodels} and Qwen3-14B~\cite{qwen3} separately.
 
@@ -382,7 +389,7 @@ Before stage $j$, experts can predict only labels in $\bigcup_{i<j}\mathcal Y_i$
 
 \subsection{Main Results}
 
-CSLF achieves the highest final mean task accuracy in all eight backbone--dataset combinations (Table~\ref{tab:main-results}). The largest advantage over the strongest baseline is 10.69 percentage points on Banking77 with Llama-3-8B. FewRel shows the smallest advantage on both backbones.
+CSLF has the highest final mean task accuracy in all eight backbone--dataset combinations (Table~\ref{tab:main-results}). The largest advantage over the strongest baseline is 10.69 percentage points on Banking77 with Llama-3-8B. FewRel shows the smallest advantage on both backbones.
 
 \begin{table*}[!tbp]
 \centering\small
@@ -443,37 +450,43 @@ On Banking77, the strongest baseline changes from InfLoRA to I-LoRA across backb
 
 \begin{table*}[!tbp]
 \centering\small
-\caption{Final backward transfer on Llama-3-8B, averaged equally across the four datasets.}\label{tab:transfer-results}
+\caption{Backward transfer on Llama-3-8B (pp). The last column reproduces the reported summary. Verifying the macro average requires the four final dataset scores.}\label{tab:transfer-results}
 \smallskip
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{lrrrrrrr}
+\begin{tabular}{lrrrrr}
 \toprule
-Method & SEQ & EWC & DER++ & DMEA & InfLoRA & I-LoRA & CSLF \\\midrule
-Macro BWT (pp) & $-43.28$ & $-6.34$ & $-8.38$ & $-4.24$ & $-3.25$ & $-3.47$ & $\mathbf{-2.74}$ \\
+Method & Banking77 & FewRel & Few-NERD & CLINC150 & Reported BWT \\\midrule
+SEQ & Pending & Pending & Pending & Pending & $-43.28$ \\
+EWC & Pending & Pending & Pending & Pending & $-6.34$ \\
+DER++ & Pending & Pending & Pending & Pending & $-8.38$ \\
+DMEA & Pending & Pending & Pending & Pending & $-4.24$ \\
+InfLoRA & Pending & Pending & Pending & Pending & $-3.25$ \\
+I-LoRA & Pending & Pending & Pending & Pending & $-3.47$ \\
+CSLF & Pending & Pending & Pending & Pending & $\mathbf{-2.74}$ \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{table*}
 
-Table~\ref{tab:transfer-results} reports a final macro BWT of $-2.74$ percentage points for CSLF and $-3.25$ for InfLoRA. CSLF retains 0.51 percentage points more accuracy on average, although both methods show a decline on earlier tasks.
+The reported BWT values for CSLF and InfLoRA differ by 0.51 percentage points ($-2.74$ versus $-3.25$). Without dataset scores, the weighting and consistency of this difference across datasets remain uncertain. The stage-six Banking77 value in Table~\ref{tab:ablation} covers a different set of tasks and cannot supply a final-stage entry here.
 
 \subsection{Routing Analysis}
 
-We hold the expert bank and test inputs fixed within each Llama-3-8B run and average task selection accuracy equally over tasks. The semantic branch is the stronger single router on all four datasets (Table~\ref{tab:routing-accuracy-fair}). Uniform random selection would yield 14.29\%, 12.50\%, 9.09\% and 6.67\%, respectively.
+A paired routing comparison requires identical expert checkpoints and test inputs within each run, with equal weight per task. In Table~\ref{tab:routing-accuracy-fair}, semantic routing has the higher single-branch mean on all four datasets. Uniform random selection gives expected accuracies of 14.29\%, 12.50\%, 9.09\% and 6.67\%, respectively.
 
 \begin{table*}[!tbp]
 \centering\small
-\caption{Final-stage performance on Llama-3-8B. Routing scores are means $\pm$ SD. $\Delta$Route measures the gain over the stronger branch in percentage points (pp).}\label{tab:routing-accuracy-fair}
+\caption{Final-stage Llama-3-8B scores. Routing entries give reported means $\pm$ SD. $\Delta$Route compares fusion with the stronger branch. Oracle supplies the correct task for classification. Gap equals Oracle minus CSLF.}\label{tab:routing-accuracy-fair}
 \smallskip
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{lrrrrr}
+\begin{tabular}{lrrrrrrr}
 \toprule
- & \multicolumn{4}{c}{Task selection} & \multicolumn{1}{c}{Classification} \\\cmidrule(lr){2-5}\cmidrule(lr){6-6}
-Dataset & Semantic (\%) & Latent (\%) & Fused (\%) & $\Delta$Route (pp) & CSLF (\%) \\\midrule
-Banking77 & $87.6 \pm 1.4$ & $84.2 \pm 1.8$ & $90.8 \pm 1.2$ & $+3.20$ & 74.01 \\
-FewRel & $83.9 \pm 1.7$ & $81.5 \pm 1.9$ & $86.7 \pm 1.5$ & $+2.80$ & 69.38 \\
-Few-NERD & $82.1 \pm 1.9$ & $80.8 \pm 2.1$ & $85.4 \pm 1.6$ & $+3.30$ & 69.55 \\
-CLINC150 & $89.4 \pm 1.2$ & $85.9 \pm 1.6$ & $92.3 \pm 1.0$ & $+2.90$ & 75.74 \\
+ & \multicolumn{4}{c}{Task selection} & \multicolumn{3}{c}{Classification} \\\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Dataset & Semantic (\%) & Latent (\%) & Fused (\%) & $\Delta$Route (pp) & CSLF (\%) & Oracle (\%) & Gap (pp) \\\midrule
+Banking77 & $87.6 \pm 1.4$ & $84.2 \pm 1.8$ & $90.8 \pm 1.2$ & $+3.20$ & 74.01 & Pending & Pending \\
+FewRel & $83.9 \pm 1.7$ & $81.5 \pm 1.9$ & $86.7 \pm 1.5$ & $+2.80$ & 69.38 & Pending & Pending \\
+Few-NERD & $82.1 \pm 1.9$ & $80.8 \pm 2.1$ & $85.4 \pm 1.6$ & $+3.30$ & 69.55 & Pending & Pending \\
+CLINC150 & $89.4 \pm 1.2$ & $85.9 \pm 1.6$ & $92.3 \pm 1.0$ & $+2.90$ & 75.74 & Pending & Pending \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
@@ -481,17 +494,17 @@ CLINC150 & $89.4 \pm 1.2$ & $85.9 \pm 1.6$ & $92.3 \pm 1.0$ & $+2.90$ & 75.74 \\
 
 Fusion increases routing accuracy by 2.80--3.30 percentage points. The largest absolute gain occurs on Few-NERD, where the error rate falls from 17.9\% to 14.6\%. CLINC150 shows the largest proportional reduction, from 10.6\% to 7.7\%. Relative to semantic routing, the error reductions are 25.8\%, 17.4\%, 18.4\% and 27.4\% in dataset order.
 
-The aggregate gains leave open how often the latent branch corrects semantic errors and how often fusion discards a correct decision. Appendix~\ref{sec:paired} defines the corresponding sample-level comparisons. An oracle supplies the true task and thus achieves 100\% routing accuracy. The selected expert can still misclassify the input.
+With identical task weights, classification accuracy $A$ and routing accuracy $r$ bound oracle accuracy by $A\le O\le A+1-r$ in fractional units. On Banking77, the displayed values allow oracle accuracy from 74.01\% to 83.21\%. Even a measured final gap would cover all seven tasks, whereas Eq.~\eqref{eq:bwt-gap} compares the first six with their own acquisition scores. Appendix~\ref{sec:paired} specifies the paired analysis.
 
 \subsection{Component Ablation}
 
 Table~\ref{tab:ablation} compares training configurations after stage six of Banking77, when 66 of 77 intents are available. The full model scores 75.12\% over the first six tasks. After the seventh task, its mean over all seven is 74.01\% (Table~\ref{tab:main-results}). The change in the set of evaluated tasks prevents interpreting the 1.11-point difference as forgetting.
 
-The single-branch variants use either semantic probabilities or prototype distances for routing. Equal fusion averages the two distributions. Attention learns the branch weights with $\beta=0$. Error correction then adjusts those weights with $\beta=0.3$. These fusion variants use random replay. Full CSLF replaces random admission with the adaptive allocation rule at the same 128-record capacity.
+The intended comparison starts with the individual branches and their equal mixture. Attention learns weights with $\beta=0$, and correction uses $\beta=0.3$. The memory comparison holds corrected attention and the 128-record budget fixed while varying admission. Confirming these controls for the reported configurations requires training logs.
 
 \begin{table*}[!tbp]
 \centering\small
-\caption{Banking77 at stage six with Llama-3-8B. $S_6$ covers six tasks and $\mathrm{BWT}_6$ covers the first five. Differences compare equal fusion with semantic routing, attention with equal fusion, and correction with attention. Memory policies use corrected attention with random admission as the reference.}\label{tab:ablation}
+\caption{Banking77 at stage six with Llama-3-8B. $S_6$ covers six tasks and $\mathrm{BWT}_6$ covers five old tasks. Equal fusion uses the semantic branch as reference. Attention and correction each use the preceding row. Both quota policies use corrected attention with random admission as reference. Policy labels describe the intended controls.}\label{tab:ablation}
 \smallskip
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llrrrr}
@@ -506,6 +519,7 @@ Latent only & Random & 52.17 & $-12.34$ & --- & --- \\
 Equal fusion & Random & 67.89 & $-5.21$ & $+9.66$ & $+3.24$ \\
 Attention & Random & 70.45 & $-4.12$ & $+2.56$ & $+1.09$ \\
 Attention + correction & Random & 72.78 & $-3.67$ & $+2.33$ & $+0.45$ \\
+Attention + correction & Fixed 20\% & Pending & Pending & Pending & Pending \\
 \midrule
 \textbf{CSLF (ours)} & Adaptive & 75.12 & $-2.74$ & $+2.34$ & $+0.93$ \\
 \bottomrule
@@ -513,12 +527,17 @@ Attention + correction & Random & 72.78 & $-3.67$ & $+2.33$ & $+0.45$ \\
 \end{adjustbox}
 \end{table*}
 
-Equal fusion scores 67.89\%, 9.66 percentage points above the stronger single branch. Attention adds 2.56 points and error correction adds a further 2.33. With adaptive memory, the score rises from 72.78\% to 75.12\%, and stage-six BWT improves from $-3.67$ to $-2.74$ points. These are differences between training configurations. The fixed-expert comparison in Table~\ref{tab:routing-accuracy-fair} instead measures task selection at the final stage.
+The reported $S_6$ differences are 9.66 points for equal fusion over semantic routing, 2.56 for attention over equal fusion and 2.33 for correction over attention. These comparisons involve training configurations and downstream labels. Table~\ref{tab:routing-accuracy-fair} instead reports final-stage task selection.
 
-The 2.34-point gain therefore measures the effect of changing admission at a fixed capacity of 128 records.
+\paragraph{Acquisition and retention.}
+Let $D_s=s^{-1}\sum_{i=1}^{s}a_{i,i}$ denote mean accuracy when each task was first learned. Rearranging the BWT definition yields
+\begin{equation}\label{eq:acquisition}
+S_s=D_s+\frac{s-1}{s}\mathrm{BWT}_s.
+\end{equation}
+For corrected attention and full CSLF, the reported scores imply $D_6$ values of approximately 75.84\% and 77.40\%, respectively, provided each row uses the same runs for both metrics. Of the 2.34-point difference in $S_6$, the BWT term accounts for $(5/6)\times 0.93=0.775$ points. The remaining 1.565 points reflect differences at acquisition. These estimates use rounded inputs. Attributing the entire difference to reduced forgetting would overstate the retention component. The fixed-quota comparison would help distinguish prioritizing mistakes from adjusting their share over time.
 
 \section{Discussion and Conclusions}
-CSLF selects a task-specific adapter when task identity is unavailable at inference. It combines a semantic judgment from the frozen backbone with a learned comparison against task prototypes. First-pass semantic errors guide the memory allocation, and fused routing mistakes identify difficult records for replay. Across the four datasets, the final margins over the strongest listed baselines vary substantially, with the smallest margin on FewRel for both backbones. At stage six on Banking77, adaptive memory improves accuracy by 2.34 percentage points over corrected attention with random replay. A remaining question is how much of the gain comes from recovering access to earlier experts.
+A frozen expert can retain a correct answer while the system loses access to it. Equation~\eqref{eq:bwt-gap} identifies the paired measurements needed to quantify this loss. CSLF uses descriptions and task prototypes to select a single expert and gives replay priority to examples that fusion misroutes. The reported final means favor CSLF in all eight comparisons, with the smallest margins on FewRel. On Banking77, the stage-six scores suggest that differences at acquisition account for more of the observed advantage over corrected attention than differences in retention.
 
 The stage at which a correct prediction becomes inaccessible matters for interpreting continual performance. If an earlier expert continues to answer correctly when selected directly, further fine-tuning that expert addresses a different problem from the one responsible for the error. If its prediction changes even under direct selection, improving routing alone cannot restore the earlier answer. Finally, when both decisions change, an aggregate accuracy curve can conceal offsetting effects. Recording expert and router outcomes on matched examples makes these cases distinguishable and provides a basis for deciding whether additional memory should support routing, downstream adaptation, or both.
 
@@ -610,7 +629,7 @@ The branches share a single query indexed by task arrival order. We initialize i
 
 \begin{table}[!htbp]
 \centering\small
-\caption{Training and inference settings by component.}\label{tab:training-hyperparams}
+\caption{Reference configuration for replication. Actual settings for the reported runs require checkpoint and configuration records.}\label{tab:training-hyperparams}
 \smallskip
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{llll}
@@ -693,6 +712,24 @@ For each disagreement direction, the denominator is the number of examples for w
 
 The two branch accuracies do not determine how often the branches disagree. Identifying complementary decisions requires matching the two task predictions and the fused decision on each input.
 
+For each task, partition records by whether both branches, only the semantic branch, only the latent branch or neither branch selects the correct task. Let $U$ denote the fraction that fusion recovers from semantic errors and $V$ the fraction of semantic successes lost after fusion. Both use all records of the task as denominator. The routing gain equals $U-V$. For the downstream gain, count only transitions on which the correct expert would answer correctly, keeping the same denominator. Average these fractions equally over tasks and then runs. For conditional retention, divide the weighted joint contribution by the weighted group share.
+
+The marginal scores bound both transitions. Every recovery starts with a semantic error, and every loss ends with a fusion error. Writing $s$ and $f$ for the two accuracies, $f-s\le U\le 1-s$ and $0\le V\le 1-f$ when $f\ge s$. Table~\ref{tab:bounds} shows why even a positive net gain can coexist with losses on individual examples.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Bounds implied by the displayed means in Table~\ref{tab:routing-accuracy-fair} under matched evaluation. The intervals describe feasible percentages, not confidence intervals.}\label{tab:bounds}
+\begin{tabular}{lrrrr}
+\toprule
+Dataset & Net gain (pp) & Recovered ($U$) & Lost ($V$) & Oracle accuracy \\\midrule
+Banking77 & 3.20 & 3.2--12.4 & 0--9.2 & 74.01--83.21 \\
+FewRel & 2.80 & 2.8--16.1 & 0--13.3 & 69.38--82.68 \\
+Few-NERD & 3.30 & 3.3--17.9 & 0--14.6 & 69.55--84.15 \\
+CLINC150 & 2.90 & 2.9--10.6 & 0--7.7 & 75.74--83.44 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsection{Illustrative Banking77 example}
 
 Consider a confusion between a failed top-up and a reverted top-up. If both intents belong to the same task, choosing between them is a within-expert decision under correct routing. If they belong to different tasks, the predicted task ID determines whether the error occurred before classification.
@@ -720,11 +757,12 @@ $\beta$ & Banking77 & FewRel & CLINC150 \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Final-stage validation accuracy (\%) for Llama-3-8B at five nonzero values of $\beta$. The columns show the three datasets with available sweep scores.}
-\label{tab:beta-sensitivity}
+\caption{Reported accuracy (\%) at five nonzero values of $\beta$. The original split and stage require verification.}\label{tab:beta-sensitivity}
 \end{table*}
 
-Among the five nonzero coefficients in Table~\ref{tab:beta-sensitivity}, $\beta=0.3$ yields the highest validation accuracy on all three datasets. Increasing it to 0.5 lowers accuracy by 1.9 points on Banking77, 1.9 on FewRel and 2.4 on CLINC150. The stage-six ablation in Table~\ref{tab:ablation} compares corrected attention with $\beta=0$ at a different stage.
+The largest listed score in each column occurs at $\beta=0.3$. Increasing it to 0.5 lowers the displayed scores by 1.9, 1.9 and 2.4 points. The sweep omits $\beta=0$ and Few-NERD. It cannot establish the best setting across all four datasets.
+
+For replication, evaluate $\beta\in\{0,0.1,0.2,0.3,0.4,0.5\}$ and $T\in\{0.05,0.1,0.2,0.5,1.0\}$ on final-stage validation splits using three orders and three seeds. Select the pair with the highest equally weighted mean across all four datasets before test evaluation. Both parameters can change memory admission during training. A sweep on fixed checkpoints measures only inference sensitivity.
 
 For fixed positive initial weights, the corrected odds satisfy
 \[
@@ -742,11 +780,25 @@ For unit vectors, $\gamma=2$ makes the repulsion term positive precisely when a 
 
 \FloatBarrier
 
-\section{Open empirical questions}
+\section{Paired evaluation protocol}
 
-A paired evaluation would hold expert checkpoints, decoding and test records fixed while varying the router. Supplying the reference task would measure oracle accuracy at acquisition and at the final stage. Comparing the semantic, latent and fused decisions on those same records would reveal the errors recovered and introduced by fusion.
+For each old task, match the same test IDs at acquisition and at the final stage. Record the reference label, the predicted task, the selected expert's answer and the answer obtained by forcing the correct task. Check for changed oracle predictions even when their mean accuracy is unchanged. Average within task, then across the $N-1$ old tasks and finally over runs. The quantities below specify the records needed to test Eq.~\eqref{eq:bwt-gap}.
 
-The stage-six ablation compares random admission with adaptive memory. A fixed fraction of difficult examples at the same capacity would further distinguish the effect of retaining mistakes from the effect of adjusting their proportion over time.
+\begin{table}[!htbp]
+\centering\small
+\caption{Planned old-task comparison for Llama-3-8B. The first two scores use the correct expert at both stages. Changes are final minus acquisition in percentage points.}\label{tab:old}
+\begin{tabular}{lrrrrrr}
+\toprule
+Dataset & Old tasks & Oracle at acquisition & Oracle at final stage & $\Delta O$ & $\Delta G$ & BWT \\\midrule
+Banking77 & 6 & Pending & Pending & Pending & Pending & Pending \\
+FewRel & 7 & Pending & Pending & Pending & Pending & Pending \\
+Few-NERD & 10 & Pending & Pending & Pending & Pending & Pending \\
+CLINC150 & 14 & Pending & Pending & Pending & Pending & Pending \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the memory control, reserve $\operatorname{round}(0.20 B_{k,t})$ slots per task for fused mistakes. Keep the same fallback sampling, candidate pool, replay reads, training steps and capacity as in the adaptive policy. Random versus fixed admission tests prioritization at one quota. Adaptive versus fixed tests the proposed schedule against that quota. A difference in average exposure to mistakes could still contribute to the result.
 
 \section{Reproducibility Details}
 
@@ -787,9 +839,11 @@ The routing loss trains the attention query. The prototype loss updates the shar
 
 Each branch and the shared query have $t$ entries. The mapper projects $4d_{\rm hid}$ features to 256 dimensions. We initialize $p_t\sim\mathcal N(0,0.02^2 I_{256})$ and freeze it at the end of stage $t$.
 
-\subsection{Evaluation scope and replication}
-The main comparison uses five orders and three seeds per order (15 runs). Core ablations use three orders and the same three seeds (nine runs). Methods share the same orders and seeds within each comparison. Timing repeats are separate from training runs.
+\subsection{Evaluation scope and replication}\label{sec:replication}
+The proposed replication crosses five task orders with seeds 13, 42 and 87 for both main and stage-six comparisons. Reuse the corresponding stage-six checkpoints for shared rows. Pair routing and oracle predictions within each of the same 15 runs. If only nine runs on three orders are available for an ablation, recompute every reference row on those same nine runs. Keep timing repetitions separate.
 
-An order-level comparison averages the three seed differences within each order. The resulting five main-comparison means and three ablation means distinguish variation across orders from variation across seeds. Aggregate accuracy alone cannot establish how often a method wins on matched runs.
+Archive the split, task groups, order, seed, model revision, training code version, adapter configuration, checkpoint and per-task counts for each stage. Verify feature normalization, the distance transform, temperature, target markers, replay budget and error statistics against the training implementation. Changes that affect admission require checking the training trajectory. Final predictions alone cannot reconstruct earlier memory contents.
+
+For each method pair, compute differences within matched runs and average the seed differences within each order. Report the order means, their spread and the number of matched pairs. The 0.56-point mean margin on FewRel alone cannot establish a consistent advantage across orders.
 
 \end{document}
