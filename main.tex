@@ -8,6 +8,7 @@
 \usepackage{booktabs,multirow,arydshln}
 \usepackage{adjustbox}
 \usepackage{placeins}
+\usepackage{stfloats}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \usepackage[hidelinks]{hyperref}
@@ -318,6 +319,8 @@ Each historical record occupies one slot, even when the semantic branch reads it
 
 Let $B_{k,t}$ denote the capacity assigned to task $k$ at stage $t$. Each task receives $\lfloor B/t\rfloor$ slots, and the remaining slots go to distinct tasks, one per task. At the final stage this gives 18 or 19 records per task on Banking77, 16 on FewRel, 11 or 12 on Few-NERD and eight or nine on CLINC150.
 
+% Queue the two-column results table for the bottom of the page where Experiments begins.
+
 The first semantic pass determines the fraction of slots reserved for difficult examples. We compute its error rate over the complete incoming training set $\mathcal D_t$, excluding replay and test records:
 \[
 e_t=
@@ -342,52 +345,6 @@ At the start of stage $t$, we register the new label set and initialize $A_t$ an
 \section{Experiments}
 
 \subsection{Experimental Settings}
-
-\begin{table*}[!htbp]
-\centering
-\small
-\renewcommand{\arraystretch}{1.15}
-
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{lcccccccc}
-\toprule
-\multirow{2}{*}{Model} &
-\multicolumn{2}{c}{Banking77} &
-\multicolumn{2}{c}{FewRel} &
-\multicolumn{2}{c}{Few-NERD} &
-\multicolumn{2}{c}{CLINC150} \\
-\cmidrule(r){2-3} \cmidrule(r){4-5} \cmidrule(r){6-7} \cmidrule(r){8-9}
-& $S_{N-1}$  & $S_{N}$ & $S_{N-1}$ & $S_{N}$ & $S_{N-1}$ & $S_{N}$ & $S_{N-1}$ & $S_{N}$ \\
-\midrule
-\multicolumn{9}{c}{Llama-3-8B} \\
-\midrule
-SEQ & 15.98 & 14.28 & 13.23 & 9.64 & 10.86 & 9.25 & 7.14 & 6.67 \\
-EWC  & 40.41 & 38.40 & 32.25 & 29.18 & 37.84 & 33.02 & 48.03 & 45.39 \\
-DER++  & 51.16 & 49.82 & 49.21 & 47.90 & 48.63 & 47.21 & 49.67 & 48.33 \\
-\hdashline
-DMEA  & 60.20 & 58.91 & 67.75 & 65.41 & 64.12 & \underline{62.97} & \underline{70.02} & \underline{68.88} \\
-InfLoRA & \underline{67.81} & \underline{63.32} & 65.04 & 61.93 & \underline{65.32} & 60.12 & 68.32 & 64.20 \\
-I-LoRA & 65.44 & 61.03 & \textbf{71.34} & \underline{68.82} & 62.89 & 59.73 & 61.31 & 60.16 \\
-\hdashline
-CSLF(Ours) & \textbf{75.12} & \textbf{74.01} & \underline{70.44} & \textbf{69.38} & \textbf{72.67} & \textbf{69.55} & \textbf{78.83} & \textbf{75.74} \\
-\midrule
-\multicolumn{9}{c}{Qwen3-14B} \\
-\midrule
-SEQ & 17.45 & 15.12 & 15.23 & 11.21 & 10.31 & 8.97 & 9.02 & 8.55 \\
-EWC  & 41.67 & 39.88 & 36.41 & 32.85 & 39.12 & 34.28 & 49.23 & 47.01 \\
-DER++  & 53.12 & 51.34 & 51.09 & 49.82 & 50.56 & 49.18 & 52.13 & 50.97 \\
-\hdashline
-DMEA  & 62.89 & 60.41 & 63.02 & 61.77 & 64.01 & 62.62 & \underline{75.01} & \underline{72.88} \\
-InfLoRA & 68.81 & 67.12 & 66.23 & 64.91 & 65.12 & 63.73 & 66.12 & 64.94 \\
-I-LoRA & \underline{70.03} & \underline{68.87} & \underline{71.01} & \underline{69.62} & \underline{71.09} & \underline{69.41} & 71.21 & 69.98 \\
-\hdashline
-CSLF(Ours) & \textbf{78.21} & \textbf{75.18} & \textbf{72.12} & \textbf{70.93} & \textbf{73.23} & \textbf{71.98} & \textbf{82.01} & \textbf{80.77} \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{Mean task accuracy (\%) after stages $N-1$ and $N$. At stage $s$, scores are averaged over the first $s$ tasks. Bold and underlined entries indicate the highest and second-highest values in each column, respectively.}
-\label{tab:main-results}
-\end{table*}
 
 We evaluate four benchmarks. The main comparison crosses five task orders per dataset with three random seeds (13, 42 and 87), yielding 15 runs per method, backbone and dataset. All methods use the same orders and seeds. We calculate metrics within each run before averaging across runs.
 \subsubsection{Datasets.}
@@ -424,92 +381,149 @@ This gives the seven-task Banking77 sequence the same weight as the fifteen-task
 Before stage $j$, experts can predict only labels in $\bigcup_{i<j}\mathcal Y_i$. With disjoint label sets, accuracy on task $j$ is then zero by construction. We therefore restrict the transfer analysis to backward transfer.
 
 \subsection{Main Results}
-For Llama-3-8B, Table~\ref{tab:main-results} reports final average accuracies of 74.01\% on Banking77, 69.38\% on FewRel, 69.55\% on Few-NERD, and 75.74\% on CLINC150. The margins over the strongest baseline in each final column are 10.69, 0.56, 6.58, and 6.86 percentage points, respectively. On FewRel, CSLF trails I-LoRA at stage $N-1$ (70.44\% versus 71.34\%) and leads at stage $N$ (69.38\% versus 68.82\%).
 
-The FewRel comparison illustrates why the ranking of systems and the retention of earlier tasks are separate questions. From the penultimate to the final stage, the displayed mean falls by 1.06 percentage points for CSLF and by 2.52 points for I-LoRA. Their relative position therefore changes by 1.46 points. Both means include a newly introduced task in the final column. Without its individual score, the size of the change on the earlier tasks remains undetermined.
+CSLF achieves the highest final mean task accuracy in all eight backbone--dataset combinations (Table~\ref{tab:main-results}). The largest advantage over the strongest baseline is 10.69 percentage points on Banking77 with Llama-3-8B. FewRel shows the smallest advantage on both backbones.
 
-In particular, let $\bar a_{\rm old,N}$ denote the final mean restricted to the first $N-1$ tasks. The stage averages satisfy
-\[
-\bar a_{\rm old,N}-S_{N-1}=
-\frac{N(S_N-S_{N-1})+S_{N-1}-a_{N,N}}{N-1}.
-\]
-For the eight-task FewRel sequence, the displayed CSLF scores imply that an incoming-task accuracy of approximately 61.96\% would leave the earlier-task mean unchanged. A higher incoming-task score would imply a decline on the earlier tasks, while a lower one would imply an improvement. This threshold follows from the rounded table entries. It is not an observed score for the eighth task.
+\begin{table*}[!tbp]
+\centering\small
+\caption{Mean task accuracy (\%) across all tasks seen by each stage. Bold and underlined scores rank first and second within each backbone, dataset and stage. Stage numbers follow the dataset order in the header.}\label{tab:main-results}
+\smallskip
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrr}
+\toprule
+\multicolumn{5}{l}{\textbf{A. Final stage $S_N$ (7, 8, 11, 15)}} \\
+Method & Banking77 & FewRel & Few-NERD & CLINC150 \\\midrule
+\multicolumn{5}{l}{\textbf{Llama-3-8B}} \\
+SEQ & 14.28 & 9.64 & 9.25 & 6.67 \\
+EWC & 38.40 & 29.18 & 33.02 & 45.39 \\
+DER++ & 49.82 & 47.90 & 47.21 & 48.33 \\
+DMEA & 58.91 & 65.41 & \underline{62.97} & \underline{68.88} \\
+InfLoRA & \underline{63.32} & 61.93 & 60.12 & 64.20 \\
+I-LoRA & 61.03 & \underline{68.82} & 59.73 & 60.16 \\
+\textbf{CSLF (ours)} & \textbf{74.01} & \textbf{69.38} & \textbf{69.55} & \textbf{75.74} \\
+\midrule
+\multicolumn{5}{l}{\textbf{Qwen3-14B}} \\
+SEQ & 15.12 & 11.21 & 8.97 & 8.55 \\
+EWC & 39.88 & 32.85 & 34.28 & 47.01 \\
+DER++ & 51.34 & 49.82 & 49.18 & 50.97 \\
+DMEA & 60.41 & 61.77 & 62.62 & \underline{72.88} \\
+InfLoRA & 67.12 & 64.91 & 63.73 & 64.94 \\
+I-LoRA & \underline{68.87} & \underline{69.62} & \underline{69.41} & 69.98 \\
+\textbf{CSLF (ours)} & \textbf{75.18} & \textbf{70.93} & \textbf{71.98} & \textbf{80.77} \\
+\midrule
+\multicolumn{5}{l}{\textbf{B. Penultimate stage $S_{N-1}$ (6, 7, 10, 14)}} \\
+Method & Banking77 & FewRel & Few-NERD & CLINC150 \\\midrule
+\multicolumn{5}{l}{\textbf{Llama-3-8B}} \\
+SEQ & 15.98 & 13.23 & 10.86 & 7.14 \\
+EWC & 40.41 & 32.25 & 37.84 & 48.03 \\
+DER++ & 51.16 & 49.21 & 48.63 & 49.67 \\
+DMEA & 60.20 & 67.75 & 64.12 & \underline{70.02} \\
+InfLoRA & \underline{67.81} & 65.04 & \underline{65.32} & 68.32 \\
+I-LoRA & 65.44 & \textbf{71.34} & 62.89 & 61.31 \\
+\textbf{CSLF (ours)} & \textbf{75.12} & \underline{70.44} & \textbf{72.67} & \textbf{78.83} \\
+\midrule
+\multicolumn{5}{l}{\textbf{Qwen3-14B}} \\
+SEQ & 17.45 & 15.23 & 10.31 & 9.02 \\
+EWC & 41.67 & 36.41 & 39.12 & 49.23 \\
+DER++ & 53.12 & 51.09 & 50.56 & 52.13 \\
+DMEA & 62.89 & 63.02 & 64.01 & \underline{75.01} \\
+InfLoRA & 68.81 & 66.23 & 65.12 & 66.12 \\
+I-LoRA & \underline{70.03} & \underline{71.01} & \underline{71.09} & 71.21 \\
+\textbf{CSLF (ours)} & \textbf{78.21} & \textbf{72.12} & \textbf{73.23} & \textbf{82.01} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
 
-\begin{table}[!htbp]
-
-    \centering
-    \begin{adjustbox}{max width=\linewidth}
-    \begin{tabular}{lc}
-        \toprule
-        Method & Macro BWT (pp) \\
-        \midrule
-        SEQ & -43.28 \\
-        EWC & -6.34 \\
-        DER++ & -8.38 \\
-        \hdashline
-        DMEA & -4.24 \\
-        InfLoRA & -3.25 \\
-        I-LoRA & -3.47 \\
-        \hdashline
-        \textbf{CSLF (Ours)} & \textbf{-2.74} \\
-        \bottomrule
-
-    \end{tabular}
-    \end{adjustbox}
-    \caption{Final backward transfer on Llama-3-8B, averaged equally across Banking77, FewRel, Few-NERD and CLINC150. Values are in percentage points.}
-    \label{tab:transfer-results}
-
-\end{table}
+With Llama-3-8B, CSLF leads by 10.69, 0.56, 6.58 and 6.86 percentage points on Banking77, FewRel, Few-NERD and CLINC150, respectively. On FewRel, CSLF trails I-LoRA by 0.90 points at stage seven and leads by 0.56 points at stage eight. The mean falls by 1.06 points for CSLF and 2.52 for I-LoRA. Because the eighth task enters both means, these changes alone cannot quantify forgetting on the first seven tasks.
 
 With Qwen3-14B, the final margins over the strongest listed baselines are 6.31 percentage points on Banking77, 1.31 on FewRel, 2.57 on Few-NERD, and 7.89 on CLINC150. FewRel has the smallest margin with both backbones. These comparisons do not isolate the contribution of the gate.
 
 On Banking77, the strongest baseline changes from InfLoRA to I-LoRA across backbones. On FewRel it remains I-LoRA. Comparing margins across backbones therefore depends on which baseline provides the reference.
 
+\begin{table*}[!tbp]
+\centering\small
+\caption{Final backward transfer on Llama-3-8B, averaged equally across the four datasets.}\label{tab:transfer-results}
+\smallskip
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Method & SEQ & EWC & DER++ & DMEA & InfLoRA & I-LoRA & CSLF \\\midrule
+Macro BWT (pp) & $-43.28$ & $-6.34$ & $-8.38$ & $-4.24$ & $-3.25$ & $-3.47$ & $\mathbf{-2.74}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
 Table~\ref{tab:transfer-results} reports a final macro BWT of $-2.74$ percentage points for CSLF and $-3.25$ for InfLoRA. CSLF retains 0.51 percentage points more accuracy on average, although both methods show a decline on earlier tasks.
 
-\subsection{Banking77 component ablation}
+\subsection{Routing Analysis}
+
+We hold the expert bank and test inputs fixed within each Llama-3-8B run and average task selection accuracy equally over tasks. The semantic branch is the stronger single router on all four datasets (Table~\ref{tab:routing-accuracy-fair}). Uniform random selection would yield 14.29\%, 12.50\%, 9.09\% and 6.67\%, respectively.
+
+\begin{table*}[!tbp]
+\centering\small
+\caption{Final-stage performance on Llama-3-8B. Routing scores are means $\pm$ SD. $\Delta$Route measures the gain over the stronger branch in percentage points (pp).}\label{tab:routing-accuracy-fair}
+\smallskip
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrr}
+\toprule
+ & \multicolumn{4}{c}{Task selection} & \multicolumn{1}{c}{Classification} \\\cmidrule(lr){2-5}\cmidrule(lr){6-6}
+Dataset & Semantic (\%) & Latent (\%) & Fused (\%) & $\Delta$Route (pp) & CSLF (\%) \\\midrule
+Banking77 & $87.6 \pm 1.4$ & $84.2 \pm 1.8$ & $90.8 \pm 1.2$ & $+3.20$ & 74.01 \\
+FewRel & $83.9 \pm 1.7$ & $81.5 \pm 1.9$ & $86.7 \pm 1.5$ & $+2.80$ & 69.38 \\
+Few-NERD & $82.1 \pm 1.9$ & $80.8 \pm 2.1$ & $85.4 \pm 1.6$ & $+3.30$ & 69.55 \\
+CLINC150 & $89.4 \pm 1.2$ & $85.9 \pm 1.6$ & $92.3 \pm 1.0$ & $+2.90$ & 75.74 \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+Fusion increases routing accuracy by 2.80--3.30 percentage points. The largest absolute gain occurs on Few-NERD, where the error rate falls from 17.9\% to 14.6\%. CLINC150 shows the largest proportional reduction, from 10.6\% to 7.7\%. Relative to semantic routing, the error reductions are 25.8\%, 17.4\%, 18.4\% and 27.4\% in dataset order.
+
+The aggregate gains leave open how often the latent branch corrects semantic errors and how often fusion discards a correct decision. Appendix~\ref{sec:paired} defines the corresponding sample-level comparisons. An oracle supplies the true task and thus achieves 100\% routing accuracy. The selected expert can still misclassify the input.
+
+\subsection{Component Ablation}
 
 Table~\ref{tab:ablation} compares training configurations after stage six of Banking77, when 66 of 77 intents are available. The full model scores 75.12\% over the first six tasks. After the seventh task, its mean over all seven is 74.01\% (Table~\ref{tab:main-results}). The change in the set of evaluated tasks prevents interpreting the 1.11-point difference as forgetting.
 
 The single-branch variants use either semantic probabilities or prototype distances for routing. Equal fusion averages the two distributions. Attention learns the branch weights with $\beta=0$. Error correction then adjusts those weights with $\beta=0.3$. These fusion variants use random replay. Full CSLF replaces random admission with the adaptive allocation rule at the same 128-record capacity.
 
+\begin{table*}[!tbp]
+\centering\small
+\caption{Banking77 at stage six with Llama-3-8B. $S_6$ covers six tasks and $\mathrm{BWT}_6$ covers the first five. Differences compare equal fusion with semantic routing, attention with equal fusion, and correction with attention. Memory policies use corrected attention with random admission as the reference.}\label{tab:ablation}
+\smallskip
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{llrrrr}
+\toprule
+Configuration & Memory policy & $S_6$ (\%) & $\mathrm{BWT}_6$ (pp) & $\Delta S_6$ (pp) & $\Delta\mathrm{BWT}_6$ (pp) \\\midrule
+SEQ & --- & 15.98 & $-44.09$ & --- & --- \\
+I-LoRA & --- & 65.44 & $-3.03$ & --- & --- \\
+\midrule
+Semantic only & Random & 58.23 & $-8.45$ & --- & --- \\
+Latent only & Random & 52.17 & $-12.34$ & --- & --- \\
+\midrule
+Equal fusion & Random & 67.89 & $-5.21$ & $+9.66$ & $+3.24$ \\
+Attention & Random & 70.45 & $-4.12$ & $+2.56$ & $+1.09$ \\
+Attention + correction & Random & 72.78 & $-3.67$ & $+2.33$ & $+0.45$ \\
+\midrule
+\textbf{CSLF (ours)} & Adaptive & 75.12 & $-2.74$ & $+2.34$ & $+0.93$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
 Equal fusion scores 67.89\%, 9.66 percentage points above the stronger single branch. Attention adds 2.56 points and error correction adds a further 2.33. With adaptive memory, the score rises from 72.78\% to 75.12\%, and stage-six BWT improves from $-3.67$ to $-2.74$ points. These are differences between training configurations. The fixed-expert comparison in Table~\ref{tab:routing-accuracy-fair} instead measures task selection at the final stage.
 
-\begin{table}[!htbp]
-    \centering
-    \begin{adjustbox}{max width=\linewidth}
-    \begin{tabular}{lcc}
-        \toprule
-        Configuration & $S_6$ (\%) & $\mathrm{BWT}_6$ (pp) \\
-        \midrule
-        \multicolumn{3}{c}{\textit{Baselines}} \\
-        \midrule
-        SEQ & 15.98 & -44.09 \\
-        I-LoRA & 65.44 & -3.03 \\
-        \midrule
-        \multicolumn{3}{c}{\textit{CSLF Components}} \\
-        \midrule
-        Semantic (S) & 58.23 & -8.45 \\
-        Latent (L) & 52.17 & -12.34 \\
-        Equal fusion & 67.89 & -5.21 \\
-        + Attention & 70.45 & -4.12 \\
-        + Error correction & 72.78 & -3.67 \\
-        \midrule
-        \textbf{+ Adaptive memory (CSLF)} & \textbf{75.12} & \textbf{-2.74} \\
-        \bottomrule
-    \end{tabular}
-    \end{adjustbox}
-\caption{Banking77 ablation at stage six with Llama-3-8B. $S_6$ averages six tasks. $\mathrm{BWT}_6$ compares the first five tasks with their acquisition scores. Rows marked $+$ are cumulative.}
-    \label{tab:ablation}
-\end{table}
+The 2.34-point gain therefore measures the effect of changing admission at a fixed capacity of 128 records.
 
 \section{Discussion and Conclusions}
-CSLF selects a task-specific adapter when task identity is unavailable at inference. It combines a semantic judgment from the frozen backbone with a learned comparison against task prototypes. First-pass semantic errors guide the memory allocation, and fused routing mistakes identify difficult records for replay. Across the four datasets, the final margins over the strongest listed baselines vary substantially, with the smallest margin on FewRel for both backbones. At stage six on Banking77, adaptive memory improves the displayed score by 2.34 percentage points over corrected attention with random replay. A remaining question is how much of the gain comes from recovering access to earlier experts.
+CSLF selects a task-specific adapter when task identity is unavailable at inference. It combines a semantic judgment from the frozen backbone with a learned comparison against task prototypes. First-pass semantic errors guide the memory allocation, and fused routing mistakes identify difficult records for replay. Across the four datasets, the final margins over the strongest listed baselines vary substantially, with the smallest margin on FewRel for both backbones. At stage six on Banking77, adaptive memory improves accuracy by 2.34 percentage points over corrected attention with random replay. A remaining question is how much of the gain comes from recovering access to earlier experts.
 
 The stage at which a correct prediction becomes inaccessible matters for interpreting continual performance. If an earlier expert continues to answer correctly when selected directly, further fine-tuning that expert addresses a different problem from the one responsible for the error. If its prediction changes even under direct selection, improving routing alone cannot restore the earlier answer. Finally, when both decisions change, an aggregate accuracy curve can conceal offsetting effects. Recording expert and router outcomes on matched examples makes these cases distinguishable and provides a basis for deciding whether additional memory should support routing, downstream adaptation, or both.
 
 \section*{Limitations}
-CSLF assumes known task boundaries during training. Ambiguous descriptions can make semantic routing unreliable, and a fixed memory budget leaves fewer examples per task as the sequence grows. Freezing prototypes preserves their coordinates, but inputs can still move relative to them as the shared router changes. With equal-sized adapters, expert storage grows linearly with the number of tasks. The semantic query and the shared routing pass also add computation before classification.
+CSLF assumes known task boundaries during training. Ambiguous descriptions can make semantic routing unreliable, and a fixed memory budget leaves fewer examples per task as the sequence grows. Freezing prototypes preserves their coordinates, but inputs can still move relative to them as the shared router changes. With equal-sized adapters, expert storage grows linearly with the number of tasks. The semantic query and the shared routing pass also add computation before classification. Table~\ref{tab:efficiency-fair} quantifies this overhead relative to I-LoRA.
 
 The mapper can account for a substantial part of the additional parameters. With four pooled layers of width 4,096, the first dense projection alone contains 8,388,608 weights. The second adds 131,072. These counts exclude biases, normalization parameters, adapters, and the gate. The parameter cost of the mapper is paid once across tasks, whereas the total cost of storing experts grows at each stage.
 
@@ -586,42 +600,45 @@ For valid error rates and a penalty strictly below one, the normalizing denomina
 \subsubsection*{Semantic Extraction Module.}
 Every prompt includes all observed task descriptions. A semantic accuracy below $\tau=0.7$ triggers up to three revision attempts, each using up to four errors.
 \subsubsection*{Latent Feature Module.}
-The mapper projects $4d_{\rm hid}$ pooled features through a 512-unit hidden layer to 256 dimensions. The repulsion term uses $\lambda=0.5$ and $\gamma=2.0$. At stage $t$, only $p_t$ is trainable among the prototypes. We normalize both the mapped vector and each prototype to unit length. We propose $T=0.1$ as an initial setting for Eq.~\eqref{eq:latent-prob}, pending validation.
+
+The mapper projects $4d_{\rm hid}$ pooled features through a 512-unit hidden layer to 256 dimensions. The repulsion term uses $\lambda=0.5$ and $\gamma=2.0$. At stage $t$, only $p_t$ is trainable among the prototypes. We normalize both the mapped vector and each prototype to unit length.
+
 \subsubsection*{Fusion Mechanism.}
 The branches share a single query indexed by task arrival order. We initialize its first coordinate to zero and append one zero for each new task. We update the branch error estimates every 100 training steps and use $\beta=0.3$ for weight correction. The first-pass semantic error rate used for memory allocation is computed separately.
 
 \subsection{Training Configuration}
 
-\begin{table*}[!htbp]
-\centering
+\begin{table}[!htbp]
+\centering\small
+\caption{Training and inference settings by component.}\label{tab:training-hyperparams}
+\smallskip
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{ll}
+\begin{tabular}{llll}
 \toprule
-Parameter & Value \\
-\midrule
-Batch Size & 4-16 (adaptive) \\
-Learning Rate & 1e-5 (linear decay) \\
-Max Sequence Length & 2048 tokens \\
-LoRA Rank & 4 \\
-LoRA Alpha & 8 \\
-LoRA Dropout & 0.1 \\
-Warmup Steps & 500 \\
-Total Training Steps & 5000 per task \\
-Gradient Clipping & 1.0 \\
-Weight Decay & 0.01 \\
-Shared memory capacity & 128 unique records \\
-Memory EMA coefficient & 0.5 per stage \\
-Error correction coefficient & 0.3 \\
+Component & Parameter & Value & Scope or update schedule \\\midrule
+Task expert & Rank / $\alpha$ / dropout & 4 / 8 / 0.1 & Freeze after acquisition \\
+Shared router & Training inputs & Current and replayed & Update across stages \\
+Mapper & Input / hidden / output & $4d_{\rm hid}$ / 512 / 256 & Unit vectors and prototypes \\
+Prototype loss & $\lambda$ / $\gamma$ & 0.5 / 2.0 & Update only the current prototype \\
+Latent routing & Temperature $T$ & 0.1 (candidate) & Distance softmax \\
+Fusion & $\beta$ / error refresh & 0.3 / 100 steps & Both branches \\
+Memory & Capacity / EMA weight & 128 / 0.5 & Update EMA once per stage \\
+Semantic routing & Initial error & One pass per stage & All current records before revision \\
+Revision & Threshold / errors / rounds & $0.7$ / $\leq4$ / $\leq3$ & Revert if accuracy falls \\
+Optimization & Batch / peak learning rate & 4--16 / $10^{-5}$ & Adaptive batch size \\
+Optimization & Steps / warmup & 5,000 / 500 & Linear decay after warmup \\
+Optimization & Maximum length & 2,048 tokens & Per input \\
+Optimization & Clipping / weight decay & 1.0 / 0.01 & During training \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\caption{Detailed training hyperparameters for CSLF framework}
-\label{tab:training-hyperparams}
-\end{table*}
+\end{table}
 
 Table~\ref{tab:training-hyperparams} lists the training schedule. Each task uses 5,000 optimization steps, including 500 warmup steps, with a peak learning rate of $10^{-5}$ and linear decay. For the task-specific adapters, we use rank 4, scaling parameter 8, and dropout 0.1.
 
 The effective training budget also depends on replay. For $u$ routing updates with $c$ current and $r$ historical records per update, the router processes $uc$ current and $ur$ replayed examples, counting repeated reads. Description revision incurs additional forward passes.
+
+\FloatBarrier
 
 \section{Storage and inference costs}
 
@@ -642,7 +659,31 @@ Four quantities serve different purposes. The number of trainable parameters ide
 \subsection{Inference Overhead Analysis}
 Table~\ref{tab:efficiency-fair} summarizes latency, throughput and peak device memory. These quantities depend on the inference schedule and on which adapters remain resident.
 
-\section{Definitions for paired error analysis}
+\begin{table*}[!htbp]
+\centering
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+Method & Latency (ms/sample) $\downarrow$ & Throughput (samples/s) $\uparrow$ & Peak Memory (GB) $\downarrow$ \\
+\midrule
+I-LoRA & $23.4 \pm 0.7$ & $136.8 \pm 4.2$ & $18.6 \pm 0.3$ \\
+CSLF (ours) & $31.9 \pm 0.9$ & $100.7 \pm 3.8$ & $21.1 \pm 0.4$ \\
+\midrule
+Relative change & $+36.3\%$ & $-26.4\%$ & $+13.4\%$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\caption{Llama-3-8B inference measurements (mean $\pm$ standard deviation) and changes relative to I-LoRA.}
+\label{tab:efficiency-fair}
+\end{table*}
+
+CSLF adds 8.5 ms per sample, reduces throughput by 36.1 samples per second and adds 2.5 GB of peak memory relative to I-LoRA. These measurements do not isolate semantic generation, adapter switching or classification costs.
+
+Latency and throughput also depend on batching, concurrency and input length, so these ratios are specific to the measured workload.
+
+\FloatBarrier
+
+\section{Paired Routing Analysis}\label{sec:paired}
 
 \subsection{Routing and downstream errors}
 
@@ -656,9 +697,13 @@ The two branch accuracies do not determine how often the branches disagree. Iden
 
 Consider a confusion between a failed top-up and a reverted top-up. If both intents belong to the same task, choosing between them is a within-expert decision under correct routing. If they belong to different tasks, the predicted task ID determines whether the error occurred before classification.
 
-\section{Penalty coefficients}
+\FloatBarrier
 
-\subsection{Error Penalty Coefficient \texorpdfstring{$\beta$}{beta}}
+\section{Sensitivity and Mechanism Analysis}
+
+\subsection{Sensitivity to \texorpdfstring{$\beta$}{beta} and \texorpdfstring{$T$}{T}}
+
+The correction coefficient $\beta$ controls the influence of past errors on the fusion weights. Temperature $T$ changes the concentration of the latent distribution while preserving the ranking of prototypes. Either adjustment can change the fused prediction when the branches disagree.
 
 \begin{table*}[!htbp]
 \centering
@@ -679,9 +724,7 @@ $\beta$ & Banking77 & FewRel & CLINC150 \\
 \label{tab:beta-sensitivity}
 \end{table*}
 
-We consider $\beta\in\{0,0.1,0.2,0.3,0.4,0.5\}$ across the four datasets at their respective final stages. The setting $\beta=0$ disables error correction while retaining attention. We select the coefficient on validation data and use the test set for the main comparison.
-
-Among the entries in Table~\ref{tab:beta-sensitivity}, $\beta=0.3$ gives the highest validation accuracy in each column. The table contains neither the Few-NERD sweep nor the final-stage scores for $\beta=0$. The stage-six comparison in Table~\ref{tab:ablation} measures correction at a different point in training.
+Among the five nonzero coefficients in Table~\ref{tab:beta-sensitivity}, $\beta=0.3$ yields the highest validation accuracy on all three datasets. Increasing it to 0.5 lowers accuracy by 1.9 points on Banking77, 1.9 on FewRel and 2.4 on CLINC150. The stage-six ablation in Table~\ref{tab:ablation} compares corrected attention with $\beta=0$ at a different stage.
 
 For fixed positive initial weights, the corrected odds satisfy
 \[
@@ -691,11 +734,13 @@ For fixed positive initial weights, the corrected odds satisfy
 \]
 When the semantic error rate is lower, increasing the penalty coefficient raises the relative weight of the semantic branch. When the ordering of the errors is reversed, the same increase lowers its relative weight. Equal error rates yield no change. Consequently, the direction of a shift in branch preference depends on both error estimates. A curve of classification accuracy against the penalty coefficient alone cannot reveal which branch gained weight.
 
-\subsection{Task Preference Loss Weight \texorpdfstring{$\lambda$}{lambda}}
+\subsection{Prototype Repulsion}
 
 We set $\lambda=0.5$ for the repulsion term in Eq.~\eqref{eq:task-loss}. This coefficient scales the contribution of competing prototypes within the margin.
 
 For unit vectors, $\gamma=2$ makes the repulsion term positive precisely when a competing prototype forms an angle smaller than $90^\circ$ with the mapped input. At $90^\circ$ the penalty is zero. Increasing $\gamma$ enlarges the set of active competitors, whereas increasing $\lambda$ scales the penalty for those already active. The fraction of active competitors provides a way to check whether the repulsion term contributes during training.
+
+\FloatBarrier
 
 \section{Open empirical questions}
 
@@ -745,70 +790,6 @@ Each branch and the shared query have $t$ entries. The mapper projects $4d_{\rm 
 \subsection{Evaluation scope and replication}
 The main comparison uses five orders and three seeds per order (15 runs). Core ablations use three orders and the same three seeds (nine runs). Methods share the same orders and seeds within each comparison. Timing repeats are separate from training runs.
 
-\begin{table*}[!htbp]
-\centering
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{lccccc}
-\toprule
-Dataset & Random$^{*}$ & Semantic & Latent & Fused & Oracle$^{*}$ \\
-\midrule
-Banking77 & 14.29 & $87.6 \pm 1.4$ & $84.2 \pm 1.8$ & $\mathbf{90.8 \pm 1.2}$ & 100 \\
-FewRel & 12.50 & $83.9 \pm 1.7$ & $81.5 \pm 1.9$ & $\mathbf{86.7 \pm 1.5}$ & 100 \\
-Few-NERD & 9.09 & $82.1 \pm 1.9$ & $80.8 \pm 2.1$ & $\mathbf{85.4 \pm 1.6}$ & 100 \\
-CLINC150 & 6.67 & $89.4 \pm 1.2$ & $85.9 \pm 1.6$ & $\mathbf{92.3 \pm 1.0}$ & 100 \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{Final-stage routing accuracy (\%) on Llama-3-8B. The three measured columns show means $\pm$ standard deviations. Asterisks mark the uniform random expectation ($100/N$) and the oracle routing reference.}
-\label{tab:routing-accuracy-fair}
-\end{table*}
-
-\begin{table*}[!htbp]
-\centering
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{lccc}
-\toprule
-Dataset & Gain vs. best branch (pp) & Gain vs. latent (pp) & Relative error reduction \\
-\midrule
-Banking77 & $+3.2$ & $+6.6$ & $25.8\%$ \\
-FewRel & $+2.8$ & $+5.2$ & $17.4\%$ \\
-Few-NERD & $+3.3$ & $+4.6$ & $18.4\%$ \\
-CLINC150 & $+2.9$ & $+6.4$ & $27.4\%$ \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{Fusion gains in percentage points and relative error reduction against the stronger branch.}
-\label{tab:routing-derived-gains}
-\end{table*}
-
-\subsection{Routing accuracy}
-
-At the final stage, we fix the Llama-3-8B expert bank and test records within each run. We average routing accuracy equally over tasks. Oracle routing supplies the reference task but does not guarantee correct classification.
-
-On Banking77, fusion reduces routing error from 12.4\% to 9.2\%, a relative reduction of 25.8\%. Tables~\ref{tab:routing-accuracy-fair} and~\ref{tab:routing-derived-gains} compare decisions on identical records. Table~\ref{tab:ablation} instead compares training configurations at stage six.
-
-\subsection{Inference cost}
-
-\begin{table*}[!htbp]
-\centering
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{lccc}
-\toprule
-Method & Latency (ms/sample) $\downarrow$ & Throughput (samples/s) $\uparrow$ & Peak Memory (GB) $\downarrow$ \\
-\midrule
-I-LoRA & $23.4 \pm 0.7$ & $136.8 \pm 4.2$ & $18.6 \pm 0.3$ \\
-CSLF (ours) & $31.9 \pm 0.9$ & $100.7 \pm 3.8$ & $21.1 \pm 0.4$ \\
-\midrule
-Relative change & $+36.3\%$ & $-26.4\%$ & $+13.4\%$ \\
-\bottomrule
-\end{tabular}
-\end{adjustbox}
-\caption{Llama-3-8B inference measurements (mean $\pm$ standard deviation) and changes relative to I-LoRA.}
-\label{tab:efficiency-fair}
-\end{table*}
-
-CSLF adds 8.5 ms per sample and 2.5 GB of peak memory relative to I-LoRA. These measurements do not isolate semantic generation, adapter switching or classification costs.
-
-Latency and throughput also depend on batching, concurrency and input length, so these ratios are specific to the measured workload.
+An order-level comparison averages the three seed differences within each order. The resulting five main-comparison means and three ablation means distinguish variation across orders from variation across seeds. Aggregate accuracy alone cannot establish how often a method wins on matched runs.
 
 \end{document}

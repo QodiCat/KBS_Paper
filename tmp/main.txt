@@ -1,0 +1,932 @@
+                               CSLF: Mitigating Catastrophic Forgetting via
+                            Cognitive-Semantic and Latent-Feature Collaboration
+
+                                                               Anonymous
+
+
+
+
+Abstract
+Mitigating catastrophic forgetting in continual learning is crucial. Existing methods have made breakthroughs by separating and
+fine-tuning parameters for different tasks. However, we observe that parameter separation is not truly achieved. The interference
+among categorical distributions across task-specific models leads to performance degradation as the number of tasks increases.
+Additionally, their task classification only relies on parameter-level learning, neglecting the model’s inherent prior knowledge at
+semantic level. Inspired by the dual-process theory in cognitive science, we propose a novel architecture: Cognitive-Semantic and
+Latent-Feature dual-stream synergistic architecture (CSLF), which focuses on achieving correct task classification and true parameter
+separation. CSLF performs task classification prior to routing samples to task-specific models, avoiding the interference among
+categorical distributions generated from different task-specific models. Through dynamic task category semantic extraction module
+and task latent feature abstraction module, CSLF can fully leverage the model’s task semantic space and feature mapping space
+simultaneously. Moreover, an adaptive gated fusion mechanism is integrated in CSLF to better fuse information from both spaces,
+further improving CSLF’s task classification capability. Experiments across various downstream tasks demonstrate the superiority of
+CSLF, establishing it as a promising paradigm for continual learning by merging semantic and latent features.
+
+
+1. Introduction                                                        accessible predictions are lost.
+
+   Continual learning systems must accommodate new classes
+while retaining earlier capabilities [1, 2, 3]. Regularization con-
+                                                                                    Input                                                      Input
+strains parameter updates [4], replay revisits earlier examples [5],
+                                                                                                                                                               Task-Specific
+and task-specific adapters allocate separate parameters to succes-                                  Result Matrix
+                                                                                                                                                                  Models
+sive tasks [6]. With separate adapters, a prediction can fail at two                        Task-1 0.237 0.032 0.644 0.087   Task Activation
+points. The system may select the wrong adapter, or the correct                             Task-2 0.012 0.089 0.242 0.657
+                                                                                                                                Module
+
+adapter may misclassify the input. A routing change can recover                             Task-3 0.006 0.047 0.001 0.946
+
+
+a missed prediction only when the intended expert would have                                       Judge
+                                                                                                                             0.012 0.089 0.242 0.657
+                                                                                                                                                       Judge
+returned the correct label. We use parameter separation to refer
+to the frozen task-specific experts. The shared router continues
+                                                                         Task-Specific
+to change.                                                                  Models                       Prediction               Prediction
+                                                                                            (a)                                                    (b)
+   Consider an earlier banking request that the system answered
+correctly when it first learned the relevant intent. Months later, a
+                                                                       Figure 1: Illustrative predictions for three tasks with four classes each. (a)
+newly introduced task contains requests with similar wording.          Comparing local class scores selects task 3. (b) Routing the input to task 2
+The earlier adapter can still give the same answer when invoked        allows its expert to select the correct class.
+directly, yet the system can now send the request to its new
+competitor. A second request may reach the intended adapter               Consider an illustrative rule that selects the largest class score
+and receive an incorrect answer. Both outcomes count as errors         across independently normalized experts. In Figure 1(a), the
+in an end-to-end evaluation. They call for different interventions.    correct class ranks first within task 2 with a score of 0.657. A
+Improving the first decision requires evidence that separates          class in task 3 receives 0.946 and wins the global comparison.
+the two tasks. Improving the second requires a better decision         For disjoint label sets and y ∈ Yk , the probability chain rule
+within the original label set.                                         gives
+   The distinction matters even when storage allows us to pre-
+                                                                                  P(Y = y | x) = P(T = k | x)P(Y = y | x, T = k).
+serve every expert. At the time the first expert is trained, select-
+ing it is trivial. Each subsequent task introduces another possible    An expert trained within task k estimates the second factor. Com-
+destination for every earlier input. The set of admissible deci-       paring local maxima omits the first factor. Figure 1(b) illustrates
+sions therefore changes even for inputs whose text and target          our two-stage decision: select a task and then classify within its
+labels remain identical. Measuring the same examples as the set        label set. This hard decision can still fail if the router selects the
+expands makes it possible to locate the stage at which previously      wrong task.
+   A numerical example also illustrates the limitation of hard            storage budget counts distinct records, whereas repeated prompt
+routing. Suppose that two tasks have posterior probabilities of           and replay reads determine how much historical data a model
+0.55 and 0.45. If their most likely classes have conditional prob-        processes.
+abilities of 0.60 and 0.90, the corresponding joint probabilities
+are 0.33 and 0.405. Selecting the more likely task first returns          2.2. Methods Based on Parameter Separation
+the former class. The most likely class across both tasks belongs            Adapters [11] and low-rank updates [6] allow a backbone to
+to the latter. We use a single selected expert to avoid evaluat-          support task-specific parameters. Continual adaptation methods
+ing every downstream adapter. The resulting decision need not             include CoLoR [12], I-LoRA [13], and InfLoRA [14]. Other
+maximize the joint class probability.                                     approaches share information through mixtures of experts [15]
+   Task descriptions can distinguish inputs whose labels have             or shared attention [16]. When task identity is withheld, a system
+clear meanings, but related tasks often share vocabulary. Labeled         with multiple experts also needs a selection rule. A prototype
+examples offer a second way to separate them. As the shared               router selects the task whose reference vector is closest to the
+router learns new boundaries, it can also change how earlier              input representation. A description-based router instead uses the
+inputs are assigned. This motivates a diagnostic question: when           text associated with each task. CSLF combines these signals and
+an earlier prediction is lost, can the original expert still answer       updates the shared representation while keeping earlier reference
+correctly?                                                                vectors fixed.
+   We derive a decomposition that separates changes in expert
+accuracy from changes in access to the expert. The empirical              2.3. Module reuse and task identification
+comparisons summarize end-to-end accuracy and branch routing
+                                                                             A module can be selected to help learn an incoming task or to
+accuracy. These aggregate measures alone cannot identify which
+                                                                          answer a test query after training. DMEA [17] uses task relat-
+individual predictions were lost or recovered.
+                                                                          edness to guide expansion and adaptation in lifelong sequence
+   This observation motivates a choice about which examples to
+                                                                          generation. Related earlier tasks can contribute to the acquisition
+retain. An error made by the semantic branch can disappear after
+                                                                          of a new task. MoCL [18] takes a compositional approach in
+fusion, whereas a correct semantic decision can be overturned
+                                                                          which new modules are combined with existing ones without
+by the latent branch. Selecting examples from the errors of
+                                                                          retaining earlier examples for rehearsal. The distinction between
+either branch alone treats these cases differently from selecting
+                                                                          composition and selection affects the interpretation of a routing
+the errors that survive fusion. CSLF uses the latter signal to
+                                                                          error. A composition can draw on several modules, whereas a
+determine which examples merit additional storage alongside a
+                                                                          single decision in CSLF determines which downstream label set
+random sample of earlier data.
+                                                                          is available to the classifier.
+                                                                             Latent-LoRA [19] addresses selection when the test task iden-
+  • We distinguish errors in task selection from classification
+                                                                          tity is unknown. It fits a Gaussian mixture to pooled embeddings
+    errors within the correct expert in class-incremental learn-
+                                                                          from a frozen language model. This offers a useful point of
+    ing.
+                                                                          comparison because the representation used for selection stays
+  • We combine semantic scores from the unadapted backbone                fixed as tasks arrive. CSLF adapts a shared representation and
+    with distances to task prototypes learned through a shared            supplements it with textual descriptions. That choice introduces
+    routing adapter. Completed prototypes remain fixed as the             two costs: changes to the mapping can affect earlier inputs, and
+    router learns from new and replayed examples.                         replay requires access to historical records. A comparison using
+                                                                          the same downstream experts can examine whether the addi-
+  • We use first-pass semantic errors to adjust the share of              tional flexibility helps on task pairs whose inputs overlap in the
+    memory reserved for difficult examples, which we identify             frozen representation.
+    from fused routing mistakes.                                             The role of a prototype also depends on the representation in
+                                                                          which it is defined. A centroid estimated in a fixed space can be
+                                                                          reused without updating the encoder. A learned prototype in a
+2. Related Work                                                           changing space can retain its numerical value while its relation to
+                                                                          past examples changes. This motivates measuring how far earlier
+2.1. Continual Learning                                                   inputs move relative to their competing prototypes, alongside
+                                                                          measuring the stability of the prototypes themselves.
+   Continual learning methods differ in how they preserve in-
+formation from earlier tasks. Regularization limits changes to
+parameters important for earlier predictions [7, 8]. Replay uses          3. Methodology
+stored examples [9] or generated examples [10] to revisit earlier
+data. In CSLF, replay targets a specific decision shared across           3.1. Problem formulation
+tasks: which expert should receive an input? This distinction mo-            At stage t, the learner receives Dt = {(xi , yi , t)}ni=1
+                                                                                                                                    t
+                                                                                                                                       with label
+tivates comparing replay policies at the same memory capacity             set Yt . For single-label classification, we assume Y j ∩ Yk = ∅
+and with the same number of replayed examples per update.                 for j , k. Task boundaries and task identities are known during
+   A retained example can supply text for a prompt or contribute          training. Access to earlier raw examples is limited to a memory
+a gradient during replay. These uses incur different costs. A             of at most B records. At inference, the router receives x and
+                                                                      2
+ ROUTING AND PREDICTION                                                                                        Frozen backbone F        /    t observed tasks
+                                                                                                      Branch attention
+                             Semantic branch                                                          Shared query w(t)
+                                                                   Task probabilities                                q
+                            All task descriptions                                                           αsem , αlat
+                                                                           hsem
+                           F with all adapters off                                                                                          Select one task
+                                                                                                                ↓                           k̂ = arg max hfinal
+   Input                                                                                              Error correction
+                                                                                                                                                    ↓
+      x                                                                                                α′b = αb (1 − βeb )
+                                                                                                                                              Expert Ak̂
+                                                                                                                ↓
+                             Latent branch                          Unit prototypes                                                         Predict ŷ from x
+                         F with shared LoRA Ar                      softmax(−d/T )                     Gated fusion
+                        Pool → map → normalize                           hlat                        Normalize and mix
+                                                                                                              hfinal
+
+                                                       Replay
+ TRAINING ONLY
+
+    Description revision                                Shared memory: B = 128                                            Compare k̂ with training ID k
+   Semantic accuracy < 0.7                    First-pass semantic errors set the hard fraction                             Record before each update
+     Up to three attempts                        Fused mistakes identify difficult examples                                Refresh memory afterward
+
+Figure 2: CSLF routes each input to one expert. Solid arrows show prediction. Dashed arrows show training feedback. The first semantic pass controls the share of
+difficult examples, while fused routing errors determine which examples qualify.
+
+
+selects k̂ = rt (x) ∈ {1, . . . , t}. The selected expert returns ŷ =                If the expert, backbone, input formatting, and determinis-
+ fk̂ (x). We evaluate predictions over all classes observed by stage               tic decoding rule remain identical, the oracle prediction on an
+t.                                                                                 unchanged input must also remain identical. Under these con-
+                                                                                   ditions, a change in oracle accuracy provides a practical check
+3.2. Diagnosing routing errors                                                     on the evaluation pipeline. In particular, altering the allowed
+                                                                                   label strings between stages can change a prediction even with
+   For single-label classification, consider an example from task
+                                                                                   identical weights.
+k. Let C = 1[ fk (x) = y] and R = 1[rt (x) = k]. If label sets
+are disjoint and each expert can output only its own labels, end-
+                                                                                   3.3. Architecture overview
+to-end accuracy is A = E[CR]. Supplying the correct task for
+diagnosis gives oracle accuracy O = E[C]. The gap O − A =                              Figure 2 distinguishes the frozen backbone F, a single shared
+E[C(1 − R)] is the fraction of examples the correct expert could                   routing adapter Ar , and task-specific adapters A1 , . . . , At . The
+solve but the router sends elsewhere. It is bounded above by the                   semantic branch queries F with all adapters disabled. The latent
+routing error rate 1 − E[R].                                                       branch enables only Ar . Both branches score the same t tasks in
+   When routing succeeds with positive probability, the same                       the same order. After fusion, we disable Ar and enable Ak̂ for
+accuracy can be written as A = P(R = 1)P(C = 1 | R = 1).                           downstream prediction. Neither routing branch receives the test
+The second factor describes a selected subset. An easy input                       task identity.
+can be both easy to route and easy to classify. Consequently,                          At stage three, for example, the system has three task adapters
+multiplying the routing accuracy by the unconditional oracle                       but only one set of routing parameters. An input from the first
+accuracy generally gives a different quantity. A router that                       task and an input from the third task pass through the same latent
+recovers difficult inputs can increase end-to-end accuracy even if                 adapter before either identity has been inferred. Both semantic
+the conditional accuracy among correctly routed examples falls.                    prompts contain the same three task descriptions. Only the input
+   For task i at stage s, let Gi,s = Oi,s − Ai,s , with both predictions           text changes. Each branch reports its decision in the same task
+evaluated on the same examples. Subtracting the acquisition                        order before fusion.
+score from the final score gives                                                       This order of computation implies a simple invariance prop-
+                                                                                   erty. For a fixed input and model state, changing the task iden-
+              Ai,N − Ai,i = (Oi,N − Oi,i ) − (Gi,N − Gi,i ).                       tifier attached to an evaluation record must leave both score
+                                                                                   vectors unchanged. The identifier enters the evaluation only
+Averaging over the first N − 1 tasks yields the corresponding de-                  when the predicted task is compared with the reference or when
+composition of backward transfer. The first difference measures                    the oracle diagnostic explicitly bypasses selection.
+the change when the correct expert is supplied at both stages.
+The second measures the growth of the gap attributable to selec-                   3.4. Dynamic Task Category Semantic Extraction Module
+tion. An expert can already be difficult to select at acquisition,                    At stage t, the semantic pool contains one entry per observed
+so the final gap alone does not measure the loss of access over                    task,
+time.                                                                                                    St = {(k, Yk , Tk )}tk=1 .
+                                                                               3
+Here Tk describes the labels in Yk . We initialize a new descrip-           Algorithm 1 Bounded semantic revision
+tion from its class names and retain the task identifier when the           Require: Pool S, task t, labels Yt , training batch B, τ = 0.7,
+text changes.                                                                   J=3
+                                                                             1: S′ ← S
+3.4.1. Semantic routing over all observed tasks                              2: If t is new, add (t, Yt , dt ) to S′
+  For each input x, we present the frozen backbone F with the                3: a ← asem (B; S′ )
+descriptions of all t observed tasks and their original identifiers.         4: for j = 1, . . . , J do
+All adapters are disabled. The prompt has the form                           5:    if a ≥ τ then
+                                                                             6:        break
+                  Pt (x) = [(1, T1 ), . . . , (t, Tt ), x].                  7:    end if
+                                                                             8:    Draft S  e using up to four semantic errors and their gold
+The backbone directly generates a probability distribution over                    task IDs
+all listed tasks. We order the probabilities by task ID so that              9:    ã ← asem (B; S) e
+                                                                            10:    if ã ≥ a then
+                                        t
+                                        X                                   11:        (S′ , a) ← (S,e ã)
+            hsem (x) ∈ [0, 1]t ,              hsem (x)[k] = 1.
+                                                                            12:    end if
+                                        k=1
+                                                                            13: end for
+For example, after the fifteenth CLINC150 task, the prompt                  14: return S′
+contains all fifteen descriptions and the model returns fifteen
+probabilities. The prompt grows as new tasks arrive.
+   For a labeled training batch B, let ki denote the original task             The mapper M projects the concatenated representation
+of example xi . We measure semantic routing accuracy by                     through layers of width 512 and H = 256, with GELU acti-
+                                                                            vation and LayerNorm after each linear projection. Its output
+                         1 X                                                is
+           asem (B) =           1[arg max hsem,i [ j] = ki ].                                  z(x) = M(F(x)) ∈ RH .                  (1)
+                        |B| i∈B        j≤t
+
+                                                                            Each task k has a prototype pk ∈ RH . At stage t, we initialize pt
+At the start of each stage, we save the first semantic prediction for       and optimize it together with Ar and the mapper M. Prototypes
+each example in the incoming training set before any batch-level            p1 , . . . , pt−1 remain fixed. Their coordinates are preserved, al-
+revision. These predictions determine the memory allocation for             though a previous input can move in the feature space as Ar and
+the stage.                                                                  M change.
+                                                                               We apply ℓ2 normalization to the mapper output and each pro-
+3.4.2. Reflection and Revision.                                             totype before computing distances for both training and routing.
+   When asem < 0.7, we use up to four misrouted training ex-                For nonzero vectors, let
+amples and their gold task IDs to revise the descriptions. We                                          z(x)                     pj
+evaluate the draft on the same training batch and restore the pre-                            ẑ =           ,        p̂ j =           .
+                                                                                                     ∥z(x)∥2                   ∥p j ∥2
+vious descriptions if accuracy decreases. We stop upon reaching
+the threshold or after three attempts.                                      The squared distance between the two unit vectors is
+   A revision can affect any example because all prompts in-
+clude the revised text. The batch accuracy used to assess a                                  d j (x) = ∥ẑ − p̂ j ∥22 = 2 − 2ẑ⊤ p̂ j .     (2)
+draft measures its fit to the examples available during training.
+Generalization requires evaluation on held-out inputs.                      Thus 0 ≤ d j (x) ≤ 4. A smaller distance indicates closer angular
+   Algorithm 1 updates descriptions during training.                        alignment.
+                                                                               For an earlier example from task k, define its nearest-
+                                                                            competitor margin at stage s by
+3.5. Task Latent Feature Abstraction Module
+   The latent branch uses one routing adapter Ar shared across                                m s (x) = min d j (x) − dk (x)
+                                                                                                           j≤s, j,k
+all observed tasks. With all task-specific adapters disabled, we
+run F with Ar on x and collect hidden states Hℓ (x; Ar ) from four          whenever a competitor exists. A positive margin means that
+layers ℓ ∈ L. For pooling positions U(x), we compute                        the correct prototype is strictly closer than every competitor. A
+                                                                            negative margin can arise even when the input representation
+                              1     X                                       has barely moved. A newly introduced prototype may lie closer
+                 fℓ (x) =                 Hℓ, j (x; Ar ),
+                            |U(x)| j∈U(x)                                   to that representation than the original target.
+                                                                               To separate these effects, one can first evaluate the updated
+                 F(x) = Concatℓ∈L fℓ (x) ∈ R4dhid .                         mapping against the previous prototype set and then add the
+                                                                            incoming prototype while holding the updated mapping fixed. A
+We pool over non-padding positions. For Few-NERD, the input                 loss of margin in the first comparison reflects movement relative
+includes markers around the target mention.                                 to earlier references. A further loss in the second comparison
+                                                                        4
+reflects the new competitor. Both comparisons can be com-                                     The query has one trainable coordinate per observed task.
+puted on a held-out example without using its label to select an                            When task t + 1 arrives, we append its scores to the two branch
+adapter. The label is needed only to identify the target distance                           vectors and initialize the expanded query as
+for analysis.
+                                                                                                                                 " (t) #
+   Let Ut contain current and replayed examples, each with its                                                                    wq,end
+                                                                                                                      q,init =
+                                                                                                                     w(t+1)              .                    (6)
+original task ID k. Using the distances in Eq. (2), we optimize                                                                     0
+                                                                         
+                                                                                      The first t coordinates retain their learned values at initialization.
+              1       X                      X                           
+     min                          dk (x) + λ
+                                                   max{0, γ − d j (x)} .     (3)       All t + 1 coordinates remain trainable. The new coordinate
+    Ar ,M,pt |Ut |
+                                                                                            initially contributes zero to both attention scores. The scores can
+                                                                             
+                   (x,y,k)∈Ut                 j≤t
+                                             j,k
+                                                                                            still change because each branch now evaluates a larger task set.
+For k < t, the attraction term updates the shared representation                               Let eb ∈ [0, 1] be the routing error rate of branch b estimated
+against a fixed target pk . The current prototype pt is a competing                         from labeled training examples. We use the stored estimates at
+reference for that example. At t = 1 the repulsion sum is empty.                            inference. For b ∈ {sem, lat}, we compute
+   For a replayed example from task one during stage three,
+                                                                                                                                                 α′b
+the first prototype is the target and the second and third proto-                                       α′b = αb (1 − βeb ),        wb =                  .   (7)
+types are competitors. The attraction term can move the shared                                                                               αsem + α′lat
+                                                                                                                                              ′
+
+representation toward the first prototype even though that pro-
+totype receives no update. If the third prototype lies inside the                                               hfinal = wsem hsem + wlat hlat .              (8)
+exclusion margin, the repulsion term can also move the new
+prototype away from this earlier example. A current example                                 For β = 0.3, the multiplicative factor lies in [0.7, 1]. Equal
+has a different role because its target is trainable.                                       branch error rates leave the initial weights unchanged.
+   The number of competing terms increases with the stage index,                               For example, suppose that both branches start with weight 0.5.
+but a competitor contributes a nonzero penalty only inside the                              If the semantic branch has error rate one and the latent branch
+margin. Thus the effective strength of the sum depends on                                   has error rate zero, the corrected weights before normalization
+local crowding. Averaging over all observed competitors would                               are 0.35 and 0.50. The semantic weight after normalization is
+reduce the contribution of each active term as more distant tasks                           approximately 0.412. The branch can therefore still determine
+arrive. This distinction matters when comparing runs that use a                             the outcome when its score difference between the leading tasks
+common value of the repulsion coefficient across sequences of                               is sufficiently large.
+different lengths.                                                                             More generally, consider two competing tasks j and k. Write
+   We convert the distances into a probability distribution over                            ∆b = hb [ j] − hb [k]. If the semantic branch favors j and the latent
+the observed tasks using a temperature T > 0:                                               branch favors k, the fused decision ranks j above k exactly when
+                                                                                            wsem ∆sem > wlat |∆lat |. The two margins matter alongside the
+                                        exp(−d j (x)/T )                                    weights. Dividing both corrected weights by their positive sum
+                    hlat (x)[ j] = Pt                      .                    (4)
+                                       r=1 exp(−dr (x)/T )                                  leaves this ranking unchanged.
+                                                                                               We select k̂ = arg max1≤ j≤t hfinal [ j]. We then disable the rout-
+For tasks j and k, the log probability ratio is (dk − d j )/T . A                           ing adapter, enable the selected expert Ak̂ , and obtain the down-
+smaller temperature increases the preference for the nearer pro-                            stream prediction ŷ = fk̂ (x). The test procedure uses neither the
+totype without changing the ranking. Equal distances across all                             true task identity nor the true class label.
+tasks yield a uniform distribution, and at the first stage the sole
+task has probability one.
+                                                                                            3.6.1. Supervision before discrete selection
+3.6. Adaptive Gated Fusion Mechanism                                                          Both branches return distributions over the same tasks. The
+                                                                                            corrected weights are nonnegative and sum to one, so Eq. (8) also
+   At stage t, the semantic and latent branches produce proba-                              defines a probability distribution. We train the attention query
+bility vectors hsem , hlat ∈ Rt in the same task order. As shown                            on a routing batch Br by taking the negative log probability of
+in Figure 2, attention first assigns a weight to each branch. A                             the original task directly, without a second softmax over tasks:
+shared learnable query w(t)        t
+                             q ∈ R scores the two vectors by inner
+product:                                                                                                                 1 X
+                sb = (w(t)                                                                                 Lroute = −                 log hfinal (x)[k].
+                          q ) hb ,
+                             ⊤
+                                      b ∈ {sem, lat}.                                                                   |Br | (x,k)∈B
+                                                                                                                                    r
+
+We normalize these two scores across branches:
+                                                                                            This supervision reaches the attention query before discrete task
+                   (αsem , αlat ) = softmax([ssem , slat ]).                    (5)         selection. The prototype objective in Eq. (3) updates the shared
+                                                                                            routing adapter, mapper and current prototype. The incoming
+Each attention weight applies to an entire branch. The task                                 expert learns its own class labels from current-task examples.
+scores within each vector remain available to the gating unit.                              No gradient passes through the discrete expert index.
+                                                                                        5
+3.7. Shared memory for routing                                             the model. After the update, we use those saved predictions to
+   We retain at most B = 128 distinct training examples across             refresh memory for subsequent batches. At the end of the stage,
+all observed tasks. At stage t, we divide the budget as evenly as          we freeze At and pt .
+possible among the t tasks. Both routing branches access this
+memory. For a labeled training example (xi , yi , ki ), we define a        4. Experiments
+difficult example by
+                                                                           4.1. Experimental Settings
+                  qi = 1[arg max hfinal,i [ j] , ki ].
+                                 j                                            We evaluate four benchmarks. The main comparison crosses
+                                                                           five task orders per dataset with three random seeds (13, 42 and
+An example routed to the correct task remains outside the diffi-           87), yielding 15 runs per method, backbone and dataset. All
+cult subset even if its expert predicts the wrong class. A mistake         methods use the same orders and seeds. We calculate metrics
+by one branch that fusion corrects also leaves qi = 0.                     within each run before averaging across runs.
+   Each historical record occupies one slot, even when the se-
+mantic branch reads it for description revision and the latent             4.1.1. Datasets.
+branch reads it for replay. Repeated reads do not increase the                Banking77 [20] and CLINC150 [21] cover banking and multi-
+number of stored records.                                                  domain intent classification, respectively. We divide Banking77
+   Let Bk,t denote the capacity assigned to task k at stage t. Each        into seven tasks of eleven intents each. We split CLINC150 into
+task receives ⌊B/t⌋ slots, and the remaining slots go to distinct          15 tasks of 10 intents each. FewRel [22] comprises eight tasks
+tasks, one per task. At the final stage this gives 18 or 19 records        of ten relation classes each. We group the 66 entity types in
+per task on Banking77, 16 on FewRel, 11 or 12 on Few-NERD                  Few-NERD [23] into 11 tasks of six types each.
+and eight or nine on CLINC150.                                                The unit of prediction determines what counts as a routing
+   The first semantic pass determines the fraction of slots re-            decision. For intent classification, one utterance yields one task
+served for difficult examples. We compute its error rate over the          prediction and one intent prediction. In relation classification,
+complete incoming training set Dt , excluding replay and test              the same sentence can express different relations for different
+records:                                                                   entity pairs. The input to both routing branches must identify
+                           1 X (0)
+                    et =            1[k̂sem,i , ki ].                      the pair under evaluation. Otherwise the router would be asked
+                          |Dt | i∈D
+                                     t                                     to distinguish records with identical text and different targets.
+We update the exponential moving average once per stage, with                 We use Few-NERD for single-label entity typing. Each ex-
+ρ1 = e1 and                                                                ample identifies one target mention with [ENT] and [/ENT]
+                                                                           markers. For example, in the sentence She moved to [ENT]
+                 ρt = 0.5ρt−1 + 0.5et ,         t > 1.                     Paris [/ENT] last year, the markers identify the span to classify
+                                                                           without revealing its type. Both routing branches receive the
+This fraction stays in [0, 1] without clipping. At stage one the           same marked sentence. We route the sentence once and pass
+sole task is always selected, so e1 = 0 and all slots are filled at        it with the markers to the selected expert, which predicts one
+random. At later stages, the target number of difficult examples           fine-grained type. Accuracy measures type assignment given the
+for task k is                                                              target span. The group containing the reference type supplies
+                                                                           the task ID for evaluation.
+                       Hk,t = round(Bk,t ρt ).
+We reserve up to Hk,t slots for distinct records with qi = 1. We           4.1.2. Baselines.
+fill the remaining slots by random sampling without replacement              We use sequential fine-tuning (SEQ) as a reference. EWC [4]
+from the other available records. If fewer than Hk,t distinct              constrains updates, and DER++ [24] uses replay. We also com-
+mistakes are available, random samples fill the shortfall. The             pare DMEA [17], InfLoRA [14], and I-LoRA [13]. We adapt
+target fraction stays fixed during a stage, while the stored records       InfLoRA to the NLP tasks in this study. These comparisons
+can change after each batch.                                               measure the performance of the full prediction pipeline.
+     For example, a first-pass semantic mistake that fusion corrects
+contributes to et but does not qualify the record for a reserved           4.1.3. Implementation Details.
+slot. Conversely, a correct first-pass semantic prediction fol-               We freeze the backbone weights and disable all adapters for
+lowed by a fused mistake qualifies the record without increasing           semantic routing. The latent branch uses a shared routing LoRA
+et .                                                                       and a two-layer mapper with a 256-dimensional output. We train
+     At the start of stage t, we register the new label set and ini-       this branch on current and replayed examples while holding
+tialize At and pt . Before the first batch of each stage t > 1,            earlier prototypes fixed. After routing, a task-specific LoRA
+we expand the shared attention query once using Eq. (6). We                performs classification.
+then compute et and set ρt before revising any descriptions. We
+train At on the current downstream data and train Ar , M, and pt           4.1.4. Backbones.
+on current and replayed examples with their original task IDs.                We evaluate Llama-3-8B [25] and Qwen3-14B [26] sepa-
+For each batch, we record the fused predictions before updating            rately.
+                                                                       6
+4.1.5. Evaluation Metrics.                                                4.3. Routing Analysis
+  Let ai,s be the classification accuracy on task i after stage              We hold the expert bank and test inputs fixed within each
+s with test task identities withheld. We give each task equal             Llama-3-8B run and average task selection accuracy equally
+weight:                                                                   over tasks. The semantic branch is the stronger single router
+                          s
+                       1X                                                 on all four datasets (Table 3). Uniform random selection would
+                 Ss =        ai,s ,  AA = S N .                           yield 14.29%, 12.50%, 9.09% and 6.67%, respectively.
+                       s i=1
+                                                                             Fusion increases routing accuracy by 2.80–3.30 percentage
+At any stage s > 1, backward transfer compares each earlier task          points. The largest absolute gain occurs on Few-NERD, where
+with its own acquisition score:                                           the error rate falls from 17.9% to 14.6%. CLINC150 shows the
+                                                                          largest proportional reduction, from 10.6% to 7.7%. Relative to
+                           1 X
+                               s−1                                        semantic routing, the error reductions are 25.8%, 17.4%, 18.4%
+                 BWT s =           (ai,s − ai,i ).                        and 27.4% in dataset order.
+                         s − 1 i=1
+                                                                             The aggregate gains leave open how often the latent branch
+                                                                          corrects semantic errors and how often fusion discards a cor-
+Negative BWT indicates an average decline on earlier tasks.               rect decision. Appendix Appendix E defines the corresponding
+For dataset d with Nd tasks, we first compute BWT(d)Nd and then           sample-level comparisons. An oracle supplies the true task and
+average the four final values with equal dataset weights:                 thus achieves 100% routing accuracy. The selected expert can
+                                                                          still misclassify the input.
+                                    4
+                                 1X
+                  BWTmacro =              Nd .
+                                       BWT(d)
+                                 4 d=1                                    4.4. Component Ablation
+                                                                             Table 4 compares training configurations after stage six of
+This gives the seven-task Banking77 sequence the same weight
+                                                                          Banking77, when 66 of 77 intents are available. The full model
+as the fifteen-task CLINC150 sequence.
+                                                           S              scores 75.12% over the first six tasks. After the seventh task, its
+   Before stage j, experts can predict only labels in i< j Yi .           mean over all seven is 74.01% (Table 1). The change in the set
+With disjoint label sets, accuracy on task j is then zero by con-         of evaluated tasks prevents interpreting the 1.11-point difference
+struction. We therefore restrict the transfer analysis to backward        as forgetting.
+transfer.
+                                                                             The single-branch variants use either semantic probabilities
+                                                                          or prototype distances for routing. Equal fusion averages the
+4.2. Main Results                                                         two distributions. Attention learns the branch weights with
+                                                                          β = 0. Error correction then adjusts those weights with β = 0.3.
+   CSLF achieves the highest final mean task accuracy in all              These fusion variants use random replay. Full CSLF replaces
+eight backbone–dataset combinations (Table 1). The largest                random admission with the adaptive allocation rule at the same
+advantage over the strongest baseline is 10.69 percentage points          128-record capacity.
+on Banking77 with Llama-3-8B. FewRel shows the smallest                      Equal fusion scores 67.89%, 9.66 percentage points above
+advantage on both backbones.                                              the stronger single branch. Attention adds 2.56 points and error
+   With Llama-3-8B, CSLF leads by 10.69, 0.56, 6.58 and                   correction adds a further 2.33. With adaptive memory, the score
+6.86 percentage points on Banking77, FewRel, Few-NERD and                 rises from 72.78% to 75.12%, and stage-six BWT improves from
+CLINC150, respectively. On FewRel, CSLF trails I-LoRA by                  −3.67 to −2.74 points. These are differences between training
+0.90 points at stage seven and leads by 0.56 points at stage eight.       configurations. The fixed-expert comparison in Table 3 instead
+The mean falls by 1.06 points for CSLF and 2.52 for I-LoRA.               measures task selection at the final stage.
+Because the eighth task enters both means, these changes alone               The 2.34-point gain therefore measures the effect of changing
+cannot quantify forgetting on the first seven tasks.                      admission at a fixed capacity of 128 records.
+   With Qwen3-14B, the final margins over the strongest listed
+baselines are 6.31 percentage points on Banking77, 1.31 on                5. Discussion and Conclusions
+FewRel, 2.57 on Few-NERD, and 7.89 on CLINC150. FewRel
+has the smallest margin with both backbones. These compar-                   CSLF selects a task-specific adapter when task identity is
+isons do not isolate the contribution of the gate.                        unavailable at inference. It combines a semantic judgment from
+   On Banking77, the strongest baseline changes from InfLoRA              the frozen backbone with a learned comparison against task pro-
+to I-LoRA across backbones. On FewRel it remains I-LoRA.                  totypes. First-pass semantic errors guide the memory allocation,
+Comparing margins across backbones therefore depends on                   and fused routing mistakes identify difficult records for replay.
+which baseline provides the reference.                                    Across the four datasets, the final margins over the strongest
+   Table 2 reports a final macro BWT of −2.74 percentage points           listed baselines vary substantially, with the smallest margin on
+for CSLF and −3.25 for InfLoRA. CSLF retains 0.51 percentage              FewRel for both backbones. At stage six on Banking77, adap-
+points more accuracy on average, although both methods show               tive memory improves accuracy by 2.34 percentage points over
+a decline on earlier tasks.                                               corrected attention with random replay. A remaining question is
+                                                                      7
+Table 1: Mean task accuracy (%) across all tasks seen by each stage. Bold and underlined scores rank first and second within each backbone, dataset and stage. Stage
+numbers follow the dataset order in the header.
+                                           A. Final stage S N (7, 8, 11, 15)
+                                           Method          Banking77 FewRel               Few-NERD          CLINC150
+                                           Llama-3-8B
+                                           SEQ                      14.28         9.64             9.25             6.67
+                                           EWC                      38.40        29.18            33.02            45.39
+                                           DER++                    49.82        47.90            47.21            48.33
+                                           DMEA                     58.91        65.41            62.97            68.88
+                                           InfLoRA                  63.32        61.93            60.12            64.20
+                                           I-LoRA                   61.03        68.82            59.73            60.16
+                                           CSLF (ours)              74.01        69.38            69.55            75.74
+                                           Qwen3-14B
+                                           SEQ                      15.12        11.21             8.97             8.55
+                                           EWC                      39.88        32.85            34.28            47.01
+                                           DER++                    51.34        49.82            49.18            50.97
+                                           DMEA                     60.41        61.77            62.62            72.88
+                                           InfLoRA                  67.12        64.91            63.73            64.94
+                                           I-LoRA                   68.87        69.62            69.41            69.98
+                                           CSLF (ours)              75.18        70.93            71.98            80.77
+                                           B. Penultimate stage S N−1 (6, 7, 10, 14)
+                                           Method         Banking77 FewRel Few-NERD                         CLINC150
+                                           Llama-3-8B
+                                           SEQ                      15.98        13.23            10.86             7.14
+                                           EWC                      40.41        32.25            37.84            48.03
+                                           DER++                    51.16        49.21            48.63            49.67
+                                           DMEA                     60.20        67.75            64.12            70.02
+                                           InfLoRA                  67.81        65.04            65.32            68.32
+                                           I-LoRA                   65.44        71.34            62.89            61.31
+                                           CSLF (ours)              75.12        70.44            72.67            78.83
+                                           Qwen3-14B
+                                           SEQ                      17.45        15.23            10.31             9.02
+                                           EWC                      41.67        36.41            39.12            49.23
+                                           DER++                    53.12        51.09            50.56            52.13
+                                           DMEA                     62.89        63.02            64.01            75.01
+                                           InfLoRA                  68.81        66.23            65.12            66.12
+                                           I-LoRA                   70.03        71.01            71.09            71.21
+                                           CSLF (ours)              78.21        72.12            73.23            82.01
+
+
+
+
+                                    Table 2: Final backward transfer on Llama-3-8B, averaged equally across the four datasets.
+
+                             Method                     SEQ      EWC        DER++        DMEA       InfLoRA        I-LoRA      CSLF
+                             Macro BWT (pp)          −43.28      −6.34        −8.38       −4.24           −3.25      −3.47     −2.74
+
+
+
+
+ Table 3: Final-stage performance on Llama-3-8B. Routing scores are means ± SD. ∆Route measures the gain over the stronger branch in percentage points (pp).
+
+                                                                         Task selection                              Classification
+                               Dataset          Semantic (%)       Latent (%)        Fused (%)     ∆Route (pp)             CSLF (%)
+                               Banking77            87.6 ± 1.4      84.2 ± 1.8       90.8 ± 1.2            +3.20              74.01
+                               FewRel               83.9 ± 1.7      81.5 ± 1.9       86.7 ± 1.5            +2.80              69.38
+                               Few-NERD             82.1 ± 1.9      80.8 ± 2.1       85.4 ± 1.6            +3.30              69.55
+                               CLINC150             89.4 ± 1.2      85.9 ± 1.6       92.3 ± 1.0            +2.90              75.74
+
+
+                                                                                 8
+Table 4: Banking77 at stage six with Llama-3-8B. S 6 covers six tasks and BWT6 covers the first five. Differences compare equal fusion with semantic routing,
+attention with equal fusion, and correction with attention. Memory policies use corrected attention with random admission as the reference.
+
+                           Configuration               Memory policy       S 6 (%)    BWT6 (pp)       ∆S 6 (pp)    ∆BWT6 (pp)
+                           SEQ                         —                    15.98         −44.09             —                —
+                           I-LoRA                      —                    65.44          −3.03             —                —
+                           Semantic only               Random               58.23          −8.45             —                —
+                           Latent only                 Random               52.17         −12.34             —                —
+                           Equal fusion                Random               67.89           −5.21        +9.66             +3.24
+                           Attention                   Random               70.45           −4.12        +2.56             +1.09
+                           Attention + correction      Random               72.78           −3.67        +2.33             +0.45
+                           CSLF (ours)                 Adaptive             75.12           −2.74        +2.34             +0.93
+
+
+how much of the gain comes from recovering access to earlier                     crowded out by large ones. They can nevertheless leave several
+experts.                                                                         distinct sources of confusion competing for the last few slots of
+   The stage at which a correct prediction becomes inaccessible                  a heterogeneous task.
+matters for interpreting continual performance. If an earlier ex-
+pert continues to answer correctly when selected directly, further
+fine-tuning that expert addresses a different problem from the                   References
+one responsible for the error. If its prediction changes even under
+direct selection, improving routing alone cannot restore the ear-                 [1] L. Wang, X. Zhang, H. Su, J. Zhu, A comprehensive survey
+lier answer. Finally, when both decisions change, an aggregate                        of continual learning: Theory, method and application
+accuracy curve can conceal offsetting effects. Recording expert                       (2024). arXiv:2302.00487.
+and router outcomes on matched examples makes these cases                             URL https://arxiv.org/abs/2302.00487
+distinguishable and provides a basis for deciding whether addi-
+tional memory should support routing, downstream adaptation,                      [2] Z. Zhang, M. Fang, L. Chen, M.-R. Namazi-Rad, J. Wang,
+or both.                                                                              How do large language models capture the ever-changing
+                                                                                      world knowledge? a review of recent advances (2023).
+                                                                                      arXiv:2310.07343.
+Limitations                                                                           URL https://arxiv.org/abs/2310.07343
+   CSLF assumes known task boundaries during training. Am-                        [3] T. He, J. Liu, K. Cho, M. Ott, B. Liu, J. Glass, F. Peng,
+biguous descriptions can make semantic routing unreliable, and                        Analyzing the forgetting problem in the pretrain-finetuning
+a fixed memory budget leaves fewer examples per task as the                           of dialogue response models (2021). arXiv:1910.07117.
+sequence grows. Freezing prototypes preserves their coordi-                           URL https://arxiv.org/abs/1910.07117
+nates, but inputs can still move relative to them as the shared
+router changes. With equal-sized adapters, expert storage grows                   [4] J. Kirkpatrick, R. Pascanu, N. Rabinowitz, J. Veness,
+linearly with the number of tasks. The semantic query and the                         G. Desjardins, A. A. Rusu, K. Milan, J. Quan, T. Ra-
+shared routing pass also add computation before classification.                       malho, A. Grabska-Barwinska, D. Hassabis, C. Clopath,
+Table D.6 quantifies this overhead relative to I-LoRA.                                D. Kumaran, R. Hadsell, Overcoming catastrophic
+   The mapper can account for a substantial part of the addi-                         forgetting in neural networks, Proceedings of the National
+tional parameters. With four pooled layers of width 4,096, the                        Academy of Sciences 114 (13) (2017) 3521–3526.
+first dense projection alone contains 8,388,608 weights. The                          doi:10.1073/pnas.1611835114.
+second adds 131,072. These counts exclude biases, normaliza-                          URL               http://dx.doi.org/10.1073/pnas.
+tion parameters, adapters, and the gate. The parameter cost of                        1611835114
+the mapper is paid once across tasks, whereas the total cost of
+storing experts grows at each stage.                                              [5] X. Jin, D. Zhang, H. Zhu, W. Xiao, S.-W. Li, X. Wei,
+   Every semantic query includes all observed task descriptions.                      A. Arnold, X. Ren, Lifelong pretraining: Continually
+At a fixed average description length, the description tokens                         adapting language models to emerging corpora (2022).
+per prompt grow linearly with the number of tasks. Long task                          arXiv:2110.08534.
+sequences can therefore exhaust the context available for the                         URL https://arxiv.org/abs/2110.08534
+input.
+   There is also a limit to what a task-balanced memory can                       [6] E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang,
+represent. Tasks may differ in the number of classes, the diver-                      L. Wang, W. Chen, Lora: Low-rank adaptation of large
+sity of their inputs, and the frequency with which they appear                        language models (2021). arXiv:2106.09685.
+at deployment. Equal quotas protect small tasks from being                            URL https://arxiv.org/abs/2106.09685
+                                                                             9
+ [7] S. Chen, Y. Hou, Y. Cui, W. Che, T. Liu, X. Yu, Recall and                 URL           https://aclanthology.org/2024.
+     learn: Fine-tuning deep pretrained language models with                    naacl-short.39/
+     less forgetting, arXiv preprint arXiv:2004.12651 (2020).
+                                                                           [19] R. Rahimi Azghan, G. K. Gudur, P. K. Turaga, G. Pedrielli,
+ [8] Q. Liu, Y. Hao, X. Liu, B. Li, D. Sui, S. He, K. Liu,                      H. Ghasemzadeh, Latent-LoRA: Compact latent-space
+     J. Zhao, X. Chen, N. Zhang, et al., Class lifelong learning                adapters with gradient-free routing for continual learning,
+     for intent detection via structure consolidation networks, in:             in: Findings of the Association for Computational
+     Findings of the Association for Computational Linguistics:                 Linguistics: EMNLP 2026, 2026, pp. 29563–29580.
+     ACL 2023, 2023, pp. 293–306.                                               URL                https://aclanthology.org/2026.
+                                                                                findings-emnlp.1390/
+ [9] Q. Liu, P. Cao, C. Liu, J. Chen, X. Cai, F. Yang, S. He,
+     K. Liu, J. Zhao, Domain-lifelong learning for dialogue                [20] I. Casanueva, T. Temčinas, D. Gerz, M. Henderson, I. Vulić,
+     state tracking via knowledge preservation networks, in:                    Efficient intent detection with dual sentence encoders,
+     Proceedings of the 2021 conference on empirical methods                    arXiv preprint arXiv:2003.04807 (2020).
+     in natural language processing, 2021, pp. 2301–2311.
+                                                                           [21] S. Larson, A. Mahendran, J. J. Peper, C. Clarke, A. Lee,
+[10] C. Qin, S. Joty, Lfpt5: A unified framework for lifelong
+                                                                                P. Hill, J. K. Kummerfeld, K. Leach, M. A. Laurenzano,
+     few-shot language learning based on prompt tuning of t5,
+                                                                                L. Tang, J. Mars, An evaluation dataset for intent classi-
+     arXiv preprint arXiv:2110.07298 (2021).
+                                                                                fication and out-of-scope prediction, in: Proceedings of
+[11] N. Houlsby, A. Giurgiu, S. Jastrzebski, B. Morrone,                        EMNLP-IJCNLP 2019, 2019, pp. 1311–1316.
+     Q. De Laroussilhe, A. Gesmundo, M. Attariyan, S. Gelly,                    URL https://aclanthology.org/D19-1131/
+     Parameter-efficient transfer learning for nlp, in: Interna-
+                                                                           [22] X. Han, H. Zhu, P. Yu, Z. Wang, Y. Yao, Z. Liu, M. Sun,
+     tional conference on machine learning, PMLR, 2019, pp.
+                                                                                Fewrel: A large-scale supervised few-shot relation clas-
+     2790–2799.
+                                                                                sification dataset with state-of-the-art evaluation, arXiv
+[12] M. Wistuba, P. T. Sivaprasad, L. Balles, G. Zappella, Con-                 preprint arXiv:1810.10147 (2018).
+     tinual learning with low rank adaptation, arXiv preprint
+     arXiv:2311.17601 (2023).                                              [23] N. Ding, G. Xu, Y. Chen, X. Wang, X. Han, P. Xie, H.-T.
+                                                                                Zheng, Z. Liu, Few-nerd: A few-shot named entity recog-
+[13] X. Li, W. Ren, W. Qin, L. Wang, T. Zhao, R. Hong, Ana-                     nition dataset, arXiv preprint arXiv:2105.07464 (2021).
+     lyzing and reducing catastrophic forgetting in parameter ef-
+     ficient tuning, in: ICASSP 2025 - 2025 IEEE International             [24] P. Buzzega, M. Boschini, A. Porrello, D. Abati, S. Calder-
+     Conference on Acoustics, Speech and Signal Processing                      ara, Dark experience for general continual learning: a
+     (ICASSP), 2025, pp. 1–5. doi:10.1109/ICASSP49660.                          strong, simple baseline, Advances in neural information
+     2025.10889361.                                                             processing systems 33 (2020) 15920–15930.
+
+[14] Y.-S. Liang, W.-J. Li, Inflora: Interference-free low-rank            [25] A. Grattafiori, A. Dubey, A. Jauhri, A. Pandey, A. Ka-
+     adaptation for continual learning, in: Proceedings of the                  dian, A. Al-Dahle, A. Letman, A. Mathur, A. Schel-
+     IEEE/CVF Conference on Computer Vision and Pattern                         ten, A. Vaughan, A. Yang, A. Fan, A. Goyal,
+     Recognition, 2024, pp. 23638–23647.                                        A. Hartshorn, A. Yang, A. Mitra, A. Sravankumar, A. Ko-
+                                                                                renev, A. Hinsvark, A. Rao, A. Zhang, A. Rodriguez,
+[15] S. Yang, M. A. Ali, C.-L. Wang, L. Hu, D. Wang, Moral:                     A. Gregerson, A. Spataru, B. Roziere, B. Biron, B. Tang,
+     Moe augmented lora for llms’ lifelong learning (2024).                     B. Chern, C. Caucheteux, C. Nayak, C. Bi, C. Marra,
+     arXiv:2402.11260.                                                          C. McConnell, C. Keller, C. Touret, C. Wu, C. Wong, C. C.
+     URL https://arxiv.org/abs/2402.11260                                       Ferrer, C. Nikolaidis, D. Allonsius, D. Song, D. Pintz,
+[16] W. Zhao, S. Wang, Y. Hu, Y. Zhao, B. Qin, X. Zhang,                        D. Livshits, D. Wyatt, D. Esiobu, D. Choudhary, D. Maha-
+     Q. Yang, D. Xu, W. Che, Sapt: A shared attention frame-                    jan, D. Garcia-Olano, D. Perino, D. Hupkes, E. Lakomkin,
+     work for parameter-efficient continual learning of large                   E. AlBadawy, E. Lobanova, E. Dinan, E. M. Smith,
+     language models (2024). arXiv:2401.08295.                                  F. Radenovic, F. Guzmán, F. Zhang, G. Synnaeve, G. Lee,
+     URL https://arxiv.org/abs/2401.08295                                       The llama 3 herd of models (2024). arXiv:2407.21783.
+                                                                                URL https://arxiv.org/abs/2407.21783
+[17] C. Qin, C. Chen, S. Joty, Lifelong sequence generation
+     with dynamic module expansion and adaptation, arXiv                   [26] A. Yang, A. Li, B. Yang, B. Zhang, B. Hui, B. Zheng, et al.,
+     preprint arXiv:2310.09886 (2023).                                          Qwen3 technical report (2025). arXiv:2505.09388.
+                                                                                URL https://arxiv.org/abs/2505.09388
+[18] M. Wang, H. Adel, L. Lange, J. Strötgen, H. Schuetze,
+     Rehearsal-free modular and compositional continual                    [27] J. S. B. Evans, Dual-processing accounts of reasoning,
+     learning for language models, in: Proceedings of NAACL                     judgment, and social cognition, Annu. Rev. Psychol. 59 (1)
+     2024, Volume 2: Short Papers, 2024, pp. 469–480.                           (2008) 255–278.
+                                                                      10
+[28] B. De Martino, D. Kumaran, B. Seymour, R. J. Dolan,
+     Frames, biases, and rational decision-making in the human
+     brain, science 313 (5787) (2006) 684–687.
+
+
+
+
+                                                                 11
+Appendix A. Design motivation
+
+   Dual-process accounts of cognition [27, 28] motivated us to consider two sources of evidence for task selection. One branch
+interprets task descriptions with the pretrained backbone. The other learns boundaries from labeled examples. Whether these
+branches make different errors is an empirical question that can be tested on matched inputs.
+   The analogy has a limited role in the design. Reading a description is a computational operation that can involve tokenization, and
+several model evaluations. A prediction based on hidden states can require a separate adapter configuration. Their relative speed
+depends on the implementation and the input length. Neither latency nor the order of the two computations provides evidence for a
+correspondence with a particular cognitive process.
+   A testable consequence of using different information sources is that an intervention on one source can change the two predictions
+differently. Holding the input and latent parameters fixed while changing a description can affect the semantic scores. Holding
+descriptions fixed while updating the routing adapter can affect the latent scores. Whether these changes improve the combined
+decision depends on the examples affected and the rule that combines their scores.
+
+
+Appendix B. Other Algorithmic Details
+
+Appendix B.1. Task Latent Feature Abstraction Module
+  Algorithm 2 extracts all selected layers from the same input using the shared routing adapter.
+
+Algorithm 2 Latent task scoring
+Require: Input x, layers L, pooling positions U(x), shared adapter Ar , mapper M, prototypes p1 , . . . , pt , temperature T > 0
+ 1: Run the backbone on x with only Ar enabled
+ 2: for each ℓ ∈ L in increasing order do
+ 3:     fℓ ← Mean j∈U(x) Hℓ, j (x; Ar )
+ 4: end for
+ 5: z ← M(Concatℓ∈L fℓ )
+ 6: ẑ ← z/∥z∥2
+ 7: for j = 1, . . . , t do
+ 8:    p̂ j ← p j /∥p j ∥2
+ 9:    d j ← ∥ẑ − p̂ j ∥22
+10: end for
+11: return softmax(−(d1 , . . . , dt )/T )
+
+
+   The latent procedure has three useful boundary checks. With one observed task the output has one entry and cannot select a future
+expert. With a batch containing examples from several tasks, all rows pass through the same adapter configuration. Reordering the
+batch and restoring the original row order should reproduce the same scores up to numerical tolerance in evaluation mode. Finally,
+replacing the reference labels attached to those rows should have no effect on the features.
+   Caching intermediate features introduces a further dependency. A feature computed before updating the shared adapter need not
+agree with a feature computed from the same text afterward. Reusing the earlier feature would change the quantity compared with
+the current prototypes. Any cache used for this purpose needs to distinguish the adapter state and the layer and pooling configuration,
+in addition to identifying the input.
+
+Appendix B.2. Adaptive Gated Fusion Algorithm
+  Algorithm 3 combines task scores using stored branch errors.
+
+Algorithm 3 Fusion at inference
+                                                                                      q ∈ R , stored errors eb , coefficient 0 < β < 1
+Require: Aligned semantic and latent probability vectors hsem , hlat , trained query w(t)  t
+                  (t) ⊤                 (t) ⊤
+ 1: ssem ← (wq ) hsem , slat ← (wq ) hlat
+ 2: (αsem , αlat ) ← softmax([ssem , slat ])
+ 3: for b ∈ {sem, lat} do
+ 4:    α′b ← αb (1 − βeb )
+ 5: end for
+ 6: hfinal ← (α′sem hsem + α′lat hlat )/(α′sem + α′lat )
+ 7: return hfinal and arg max j hfinal [ j]
+
+
+                                                                  12
+  For example, a query (a, b, c)⊤ at the end of stage three becomes (a, b, c, 0)⊤ before training on task four. Inference uses the trained
+four-dimensional query without further expansion. The two inner products yield one score per branch.
+  For valid error rates and a penalty strictly below one, the normalizing denominator lies between one minus the penalty and one. A
+zero denominator therefore signals an invalid state. With equal error estimates the corrected weights reproduce the initial weights.
+With identical branch score vectors their convex combination reproduces that vector for any valid weights. These properties permit
+checks of the fusion calculation independently of the quality of the learned representations.
+
+Appendix C. Implementation Details
+
+Appendix C.1. Network Architecture Specifications
+Semantic Extraction Module.
+  Every prompt includes all observed task descriptions. A semantic accuracy below τ = 0.7 triggers up to three revision attempts,
+each using up to four errors.
+
+Latent Feature Module.
+   The mapper projects 4dhid pooled features through a 512-unit hidden layer to 256 dimensions. The repulsion term uses λ = 0.5
+and γ = 2.0. At stage t, only pt is trainable among the prototypes. We normalize both the mapped vector and each prototype to unit
+length.
+
+Fusion Mechanism.
+  The branches share a single query indexed by task arrival order. We initialize its first coordinate to zero and append one zero for
+each new task. We update the branch error estimates every 100 training steps and use β = 0.3 for weight correction. The first-pass
+semantic error rate used for memory allocation is computed separately.
+
+Appendix C.2. Training Configuration
+
+
+                                            Table C.5: Training and inference settings by component.
+
+                Component           Parameter                      Value                      Scope or update schedule
+                Task expert         Rank / α / dropout             4 / 8 / 0.1                Freeze after acquisition
+                Shared router       Training inputs                Current and replayed       Update across stages
+                Mapper              Input / hidden / output        4dhid / 512 / 256          Unit vectors and prototypes
+                Prototype loss      λ/γ                            0.5 / 2.0                  Update only the current prototype
+                Latent routing      Temperature T                  0.1 (candidate)            Distance softmax
+                Fusion              β / error refresh              0.3 / 100 steps            Both branches
+                Memory              Capacity / EMA weight          128 / 0.5                  Update EMA once per stage
+                Semantic routing    Initial error                  One pass per stage         All current records before revision
+                Revision            Threshold / errors / rounds    0.7 / ≤ 4 / ≤ 3            Revert if accuracy falls
+                Optimization        Batch / peak learning rate     4–16 / 10−5                Adaptive batch size
+                Optimization        Steps / warmup                 5,000 / 500                Linear decay after warmup
+                Optimization        Maximum length                 2,048 tokens               Per input
+                Optimization        Clipping / weight decay        1.0 / 0.01                 During training
+
+
+   Table C.5 lists the training schedule. Each task uses 5,000 optimization steps, including 500 warmup steps, with a peak learning
+rate of 10−5 and linear decay. For the task-specific adapters, we use rank 4, scaling parameter 8, and dropout 0.1.
+   The effective training budget also depends on replay. For u routing updates with c current and r historical records per update, the
+router processes uc current and ur replayed examples, counting repeated reads. Description revision incurs additional forward passes.
+
+Appendix D. Storage and inference costs
+
+Appendix D.1. Memory Efficiency Analysis
+  Let Pe be the number of parameters in each task adapter and Pr the shared routing adapter size. After t tasks, adapter storage is
+tPe + Pr parameters. The mapper, t attention query parameters and tH prototype coordinates add to this total. Retained examples and
+descriptions consume additional storage. Peak GPU memory also depends on which components are resident during execution.
+  For input width dhid and two dense projections, the weight count is
+
+                                                 Pmap,weights = 4dhid × 512 + 512 × 256.
+                                                                      13
+At dhid = 4096 this gives 8,519,680 weights. If both projections include biases, they add 768 scalars. If each is followed by a
+LayerNorm with learned scale and shift, these layers add another 1,536 scalars. The resulting mapper has 8,521,984 parameters
+under those assumptions. The total depends on the actual projection shapes and the presence of those affine terms.
+   For an adapted matrix with input width din , output width dout , and rank r, the two low-rank factors contribute r(din + dout ) entries.
+Summing this expression over the target matrices yields the size of one adapter. The routing and expert adapters may have different
+target lists. Each shared tensor is counted once even when multiple forward passes use it.
+   Four quantities serve different purposes. The number of trainable parameters identifies which tensors an optimizer may update in
+the current stage. The increment in stored parameters measures the cost of accepting one more task. The cumulative count describes
+the complete checkpoint collection. The number of resident parameters measures what must be loaded for the chosen inference
+policy. A system that swaps experts on demand can reduce residency without reducing storage and may pay additional latency when
+the selected expert changes.
+
+Appendix D.2. Inference Overhead Analysis
+  Table D.6 summarizes latency, throughput and peak device memory. These quantities depend on the inference schedule and on
+which adapters remain resident.
+
+                  Method                Latency (ms/sample) ↓         Throughput (samples/s) ↑          Peak Memory (GB) ↓
+                  I-LoRA                       23.4 ± 0.7                      136.8 ± 4.2                     18.6 ± 0.3
+                  CSLF (ours)                  31.9 ± 0.9                      100.7 ± 3.8                     21.1 ± 0.4
+                  Relative change               +36.3%                           −26.4%                         +13.4%
+
+                      Table D.6: Llama-3-8B inference measurements (mean ± standard deviation) and changes relative to I-LoRA.
+
+
+   CSLF adds 8.5 ms per sample, reduces throughput by 36.1 samples per second and adds 2.5 GB of peak memory relative to
+I-LoRA. These measurements do not isolate semantic generation, adapter switching or classification costs.
+   Latency and throughput also depend on batching, concurrency and input length, so these ratios are specific to the measured
+workload.
+
+
+Appendix E. Paired Routing Analysis
+
+Appendix E.1. Routing and downstream errors
+   For a labeled example, a joint miss occurs when neither branch selects the reference task. A fusion error on a disagreement
+occurs when exactly one branch is correct and fusion selects another task. A downstream error occurs when routing succeeds but the
+selected expert predicts the wrong class.
+   For each disagreement direction, the denominator is the number of examples for which exactly the indicated branch is correct.
+Dividing the number of correct fused decisions in that subset by its size gives the fraction of available correct decisions preserved
+by fusion. A direction with no observations has an undefined conditional fraction. Reporting it as zero would conflate absence of
+evidence with systematic failure. The corresponding contribution to overall accuracy is obtained by dividing the same numerator by
+the size of the full evaluation set.
+   The two branch accuracies do not determine how often the branches disagree. Identifying complementary decisions requires
+matching the two task predictions and the fused decision on each input.
+
+Appendix E.2. Illustrative Banking77 example
+   Consider a confusion between a failed top-up and a reverted top-up. If both intents belong to the same task, choosing between
+them is a within-expert decision under correct routing. If they belong to different tasks, the predicted task ID determines whether the
+error occurred before classification.
+
+
+Appendix F. Sensitivity and Mechanism Analysis
+
+Appendix F.1. Sensitivity to β and T
+   The correction coefficient β controls the influence of past errors on the fusion weights. Temperature T changes the concentration
+of the latent distribution while preserving the ranking of prototypes. Either adjustment can change the fused prediction when the
+branches disagree.
+                                                                        14
+                                                     β       Banking77        FewRel       CLINC150
+                                                     0.1         72.4           67.2           74.1
+                                                     0.2         74.1           68.9           76.3
+                                                     0.3         75.1           69.4           78.8
+                                                     0.4         74.6           68.7           77.9
+                                                     0.5         73.2           67.5           76.4
+
+  Table F.7: Final-stage validation accuracy (%) for Llama-3-8B at five nonzero values of β. The columns show the three datasets with available sweep scores.
+
+
+   Among the five nonzero coefficients in Table F.7, β = 0.3 yields the highest validation accuracy on all three datasets. Increasing it
+to 0.5 lowers accuracy by 1.9 points on Banking77, 1.9 on FewRel and 2.4 on CLINC150. The stage-six ablation in Table 4 compares
+corrected attention with β = 0 at a different stage.
+   For fixed positive initial weights, the corrected odds satisfy
+                                                                 wsem αsem 1 − βesem
+                                                                      =                .
+                                                                 wlat   αlat 1 − βelat
+When the semantic error rate is lower, increasing the penalty coefficient raises the relative weight of the semantic branch. When the
+ordering of the errors is reversed, the same increase lowers its relative weight. Equal error rates yield no change. Consequently,
+the direction of a shift in branch preference depends on both error estimates. A curve of classification accuracy against the penalty
+coefficient alone cannot reveal which branch gained weight.
+
+Appendix F.2. Prototype Repulsion
+  We set λ = 0.5 for the repulsion term in Eq. (3). This coefficient scales the contribution of competing prototypes within the margin.
+  For unit vectors, γ = 2 makes the repulsion term positive precisely when a competing prototype forms an angle smaller than 90◦
+with the mapped input. At 90◦ the penalty is zero. Increasing γ enlarges the set of active competitors, whereas increasing λ scales the
+penalty for those already active. The fraction of active competitors provides a way to check whether the repulsion term contributes
+during training.
+
+Appendix G. Open empirical questions
+
+   A paired evaluation would hold expert checkpoints, decoding and test records fixed while varying the router. Supplying the
+reference task would measure oracle accuracy at acquisition and at the final stage. Comparing the semantic, latent and fused decisions
+on those same records would reveal the errors recovered and introduced by fusion.
+   The stage-six ablation compares random admission with adaptive memory. A fixed fraction of difficult examples at the same
+capacity would further distinguish the effect of retaining mistakes from the effect of adjusting their proportion over time.
+
+Appendix H. Reproducibility Details
+
+Appendix H.1. Software and model dependencies
+  The implementation uses PyTorch and Transformers. The experiments depend on the original benchmark datasets and pretrained
+checkpoints.
+
+Appendix H.2. Experimental hardware
+  The training machine used one NVIDIA A100 GPU with 80 GB of memory, 128 GB of system RAM, and a 500 GB SSD.
+
+Appendix H.3. Semantic Routing Prompt and Update Rules
+  With all adapters disabled, the backbone receives the descriptions of all observed tasks. The following template illustrates the task
+identifiers and query.
+     Observed tasks
+     [Original task ID] [Description]
+     [Repeat for every observed task]
+     Input: [Input text, retaining target markers for Few-NERD]
+     Return one probability for each original task ID. Each probability must be nonnegative and all probabilities must sum to
+     one.
+                                                                             15
+The same task identifiers index the latent prototypes. A revised description keeps its original identifier.
+  When semantic accuracy falls below 0.7, we supply up to four semantic mistakes and their correct task assignments. The following
+template illustrates a revision request.
+     Revise the description for [gold task ID].
+     Labels: [label set]
+     Examples assigned to a different task by the semantic branch: [texts]
+     Confused task: [neighbor description]
+     Describe the common topic and explain how to distinguish the two tasks. Include three to five lexical cues.
+Accepted descriptions replace the corresponding entries in subsequent prompts. Selecting an example for revision does not
+automatically reserve a memory slot.
+
+Appendix H.4. Differentiability and Optimization Scope
+  The routing loss trains the attention query. The prototype loss updates the shared adapter, mapper and current prototype. The
+incoming expert learns the downstream labels. The backbone, earlier experts and earlier prototypes remain frozen.
+
+Appendix H.5. Tensor Shapes and Initialization
+ Each branch and the shared query have t entries. The mapper projects 4dhid features to 256 dimensions. We initialize pt ∼
+N(0, 0.022 I256 ) and freeze it at the end of stage t.
+
+Appendix H.6. Evaluation scope and replication
+   The main comparison uses five orders and three seeds per order (15 runs). Core ablations use three orders and the same three
+seeds (nine runs). Methods share the same orders and seeds within each comparison. Timing repeats are separate from training runs.
+   An order-level comparison averages the three seed differences within each order. The resulting five main-comparison means and
+three ablation means distinguish variation across orders from variation across seeds. Aggregate accuracy alone cannot establish how
+often a method wins on matched runs.
+
+
+
+
+                                                                16
+
