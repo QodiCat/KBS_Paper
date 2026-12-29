@@ -5,21 +5,6 @@
 \expandafter\ifx\csname href\endcsname\relax
   \def\href#1#2{#2} \def\path#1{#1}\fi
 
-\bibitem{1}
-L.~Wang, X.~Zhang, H.~Su, J.~Zhu, \href{https://arxiv.org/abs/2302.00487}{A comprehensive survey of continual learning: Theory, method and application} (2024).
-\newblock \href {http://arxiv.org/abs/2302.00487} {\path{arXiv:2302.00487}}.
-\newline\urlprefix\url{https://arxiv.org/abs/2302.00487}
-
-\bibitem{2}
-Z.~Zhang, M.~Fang, L.~Chen, M.-R. Namazi-Rad, J.~Wang, \href{https://arxiv.org/abs/2310.07343}{How do large language models capture the ever-changing world knowledge? a review of recent advances} (2023).
-\newblock \href {http://arxiv.org/abs/2310.07343} {\path{arXiv:2310.07343}}.
-\newline\urlprefix\url{https://arxiv.org/abs/2310.07343}
-
-\bibitem{3}
-T.~He, J.~Liu, K.~Cho, M.~Ott, B.~Liu, J.~Glass, F.~Peng, \href{https://arxiv.org/abs/1910.07117}{Analyzing the forgetting problem in the pretrain-finetuning of dialogue response models} (2021).
-\newblock \href {http://arxiv.org/abs/1910.07117} {\path{arXiv:1910.07117}}.
-\newline\urlprefix\url{https://arxiv.org/abs/1910.07117}
-
 \bibitem{ewc_2017}
 J.~Kirkpatrick, R.~Pascanu, N.~Rabinowitz, J.~Veness, G.~Desjardins, A.~A. Rusu, K.~Milan, J.~Quan, T.~Ramalho, A.~Grabska-Barwinska, D.~Hassabis, C.~Clopath, D.~Kumaran, R.~Hadsell, \href{http://dx.doi.org/10.1073/pnas.1611835114}{Overcoming catastrophic forgetting in neural networks}, Proceedings of the National Academy of Sciences 114~(13) (2017) 3521–3526.
 \newblock \href {https://doi.org/10.1073/pnas.1611835114} {\path{doi:10.1073/pnas.1611835114}}.
@@ -34,6 +19,21 @@ X.~Jin, D.~Zhang, H.~Zhu, W.~Xiao, S.-W. Li, X.~Wei, A.~Arnold, X.~Ren, \href{ht
 E.~J. Hu, Y.~Shen, P.~Wallis, Z.~Allen-Zhu, Y.~Li, S.~Wang, L.~Wang, W.~Chen, \href{https://arxiv.org/abs/2106.09685}{Lora: Low-rank adaptation of large language models} (2021).
 \newblock \href {http://arxiv.org/abs/2106.09685} {\path{arXiv:2106.09685}}.
 \newline\urlprefix\url{https://arxiv.org/abs/2106.09685}
+
+\bibitem{1}
+L.~Wang, X.~Zhang, H.~Su, J.~Zhu, \href{https://arxiv.org/abs/2302.00487}{A comprehensive survey of continual learning: Theory, method and application} (2024).
+\newblock \href {http://arxiv.org/abs/2302.00487} {\path{arXiv:2302.00487}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2302.00487}
+
+\bibitem{2}
+Z.~Zhang, M.~Fang, L.~Chen, M.-R. Namazi-Rad, J.~Wang, \href{https://arxiv.org/abs/2310.07343}{How do large language models capture the ever-changing world knowledge? a review of recent advances} (2023).
+\newblock \href {http://arxiv.org/abs/2310.07343} {\path{arXiv:2310.07343}}.
+\newline\urlprefix\url{https://arxiv.org/abs/2310.07343}
+
+\bibitem{3}
+T.~He, J.~Liu, K.~Cho, M.~Ott, B.~Liu, J.~Glass, F.~Peng, \href{https://arxiv.org/abs/1910.07117}{Analyzing the forgetting problem in the pretrain-finetuning of dialogue response models} (2021).
+\newblock \href {http://arxiv.org/abs/1910.07117} {\path{arXiv:1910.07117}}.
+\newline\urlprefix\url{https://arxiv.org/abs/1910.07117}
 
 \bibitem{chen2020recall}
 S.~Chen, Y.~Hou, Y.~Cui, W.~Che, T.~Liu, X.~Yu, Recall and learn: Fine-tuning deep pretrained language models with less forgetting, arXiv preprint arXiv:2004.12651 (2020).

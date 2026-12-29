@@ -12,6 +12,9 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \usepackage[hidelinks]{hyperref}
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newproof{proof}{Proof}
 
 \setlength{\emergencystretch}{2em}
 \journal{Knowledge-Based Systems}
@@ -147,6 +150,26 @@ For $X\in\{O,G\}$, write $\Delta X$ for the mean of $X_{i,N}-X_{i,i}$ over $i=1,
 \end{equation}
 Under the invariance conditions above, $\Delta O=0$ and $\mathrm{BWT}_N=-\Delta G$. Only routing changes on inputs the intended expert can solve affect retention. Baselines that update earlier classifiers need not satisfy this condition.
 
+\paragraph{When does better routing improve classification?}
+Equation~\eqref{eq:bwt-gap} compares stages. To compare routers at a single stage, fix the experts, decoding, test inputs and their weights. Let $R_s$ and $R_f$ indicate correct semantic and fused routing. Define the recovery and loss events
+\[
+\mathcal U=\{R_s=0,R_f=1\},\quad
+\mathcal V=\{R_s=1,R_f=0\}.
+\]
+Write $U=P(\mathcal U)$ and $V=P(\mathcal V)$. For each event with positive probability, let $p_u$ and $p_v$ be the conditional probabilities that the intended expert is correct. Assign zero to the corresponding product when an event is empty.
+
+\begin{proposition}[Classification gain]\label{prop:gain}
+Under the disjoint output constraint, fusion strictly improves classification over semantic routing if and only if $Up_u>Vp_v$.
+\end{proposition}
+\begin{proof}
+The difference $R_f-R_s$ equals $1$ on $\mathcal U$, $-1$ on $\mathcal V$ and zero elsewhere. Its mean is $U-V$. Multiplying by the expert correctness indicator $C$ before taking the mean gives
+\begin{equation}\label{eq:class-gain}
+A_f-A_s=\mathbb E[C(R_f-R_s)]=Up_u-Vp_v.
+\end{equation}
+The sign of this difference gives the claim.
+\end{proof}
+When $V>0$ and $p_u>0$, the criterion becomes $U/V>p_v/p_u$. Thus even if recoveries outnumber losses, classification can decline when the lost inputs are easier for their experts. Appendix~\ref{sec:paired} specifies how to measure both terms.
+
 \subsection{Architecture overview}
 Figure~\ref{fig:framework} distinguishes the frozen backbone $F$, a single shared routing adapter $A_r$, and task-specific adapters $A_1,\ldots,A_t$. The semantic branch queries $F$ with all adapters disabled. The latent branch enables only $A_r$. Both branches score the same $t$ tasks in the same order. After fusion, we disable $A_r$ and enable $A_{\hat k}$ for downstream prediction. Neither routing branch receives the test task identity.
 
@@ -245,7 +268,18 @@ m_s(x)=\min_{j\le s,\,j\ne k}d_j(x)-d_k(x)
 \]
 whenever a competitor exists. A positive margin means that the correct prototype is strictly closer than every competitor. A negative margin can arise even when the input representation has barely moved. A newly introduced prototype may lie closer to that representation than the original target.
 
-To separate these effects, one can first evaluate the updated mapping against the previous prototype set and then add the incoming prototype while holding the updated mapping fixed. A loss of margin in the first comparison reflects movement relative to earlier references. A further loss in the second comparison reflects the new competitor. Both comparisons can be computed on a held-out example without using its label to select an adapter. The label is needed only to identify the target distance for analysis.
+\begin{theorem}[Stability of latent routing]\label{thm:stability}
+Suppose task $k$ wins strictly among $s\ge2$ fixed prototypes. Write $z=\hat z_s(x)$ and $z'=\hat z_{s+1}(x)$ for the normalized representations before and after an update. Let $\epsilon=\|z'-z\|_2$ and define the ordinary distance margin
+\[
+\delta_s=\min_{j\le s,\,j\ne k}
+\bigl(\|z-\hat p_j\|_2-\|z-\hat p_k\|_2\bigr).
+\]
+If $\epsilon<\delta_s/2$, task $k$ remains the unique winner among old prototypes. It also wins in the expanded set if $\|z'-\hat p_{s+1}\|_2>\|z'-\hat p_k\|_2$.
+\end{theorem}
+\begin{proof}
+The reverse triangle inequality bounds the change in each distance by $\epsilon$. A competitor can move closer by at most $\epsilon$ while the target moves farther away by at most $\epsilon$. Each old distance difference therefore remains at least $\delta_s-2\epsilon>0$. The additional inequality handles the new competitor. Squaring nonnegative distances preserves the ranking.
+\end{proof}
+The margin $\delta_s$ uses distances, whereas $m_s$ uses squared distances. For unit vectors each pair of distances sums to at most four, so factoring the difference of squares gives $\delta_s\ge m_s/4$. Thus $\epsilon<m_s/8$ also suffices against old competitors. To diagnose a failure, first score $z'$ against the old set, then add the new prototype. A loss only in the second comparison isolates competition from the new task. The guarantee applies to the latent branch alone.
 
 Let $\mathcal U_t$ contain current and replayed examples, each with its original task ID $k$. Using the distances in Eq.~\eqref{eq:unit-distance}, we optimize
 \begin{equation}
@@ -303,7 +337,21 @@ h_{\rm final}=w_{\rm sem}h_{\rm sem}+w_{\rm lat}h_{\rm lat}.
 \end{equation}
 For $\beta=0.3$, the multiplicative factor lies in $[0.7,1]$. Equal branch error rates leave the initial weights unchanged.
 
-For example, suppose that both branches start with weight 0.5. If the semantic branch has error rate one and the latent branch has error rate zero, the corrected weights before normalization are 0.35 and 0.50. The semantic weight after normalization is approximately 0.412. The branch can therefore still determine the outcome when its score difference between the leading tasks is sufficiently large.
+\begin{proposition}[Sharp bound on weight correction]\label{prop:weight}
+For $0\le\beta<1$ and branch error rates in $[0,1]$, either branch satisfies
+\begin{equation}\label{eq:weight-bound}
+|w_b-\alpha_b|\le B_\beta
+=\frac{1-\sqrt{1-\beta}}{1+\sqrt{1-\beta}}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Let $a=\alpha_b$, let $\bar b$ denote the other branch, and set $r=(1-\beta e_b)/(1-\beta e_{\bar b})$. Equation~\eqref{eq:error-correction} gives $w_b=ar/(1-a+ar)$. The absolute log odds shift is $|\log r|\le-\log(1-\beta)$. By exchanging branches we may take $r\ge1$, since their weight changes have opposite signs. For $r=1$ the change is zero. For $r>1$,
+\[
+w_b-a=\frac{(r-1)a(1-a)}{1+(r-1)a}.
+\]
+Its derivative has the sign of $1-2a-(r-1)a^2$, giving a maximum at $a=1/(1+\sqrt r)$. The maximum $(\sqrt r-1)/(\sqrt r+1)$ increases with $r$ and reaches $B_\beta$ at $e_b=0$, $e_{\bar b}=1$.
+\end{proof}
+At $\beta=0.3$ the largest possible shift is about 8.89 percentage points. For fixed branch vectors, the change in the fused score difference between two tasks is bounded by $B_\beta$ times the absolute difference between the two branch margins. Thus even a bounded correction can reverse a close decision.
 
 More generally, consider two competing tasks $j$ and $k$. Write $\Delta_b=h_b[j]-h_b[k]$. If the semantic branch favors $j$ and the latent branch favors $k$, the fused decision ranks $j$ above $k$ exactly when $w_{\rm sem}\Delta_{\rm sem}>w_{\rm lat}|\Delta_{\rm lat}|$. The two margins matter alongside the weights. Dividing both corrected weights by their positive sum leaves this ranking unchanged.
 
@@ -339,7 +387,7 @@ We update the exponential moving average once per stage, with $\rho_1=e_1$ and
 \[
 \rho_t=0.5\rho_{t-1}+0.5 e_t,\qquad t>1.
 \]
-This fraction stays in $[0,1]$ without clipping. At stage one the sole task is always selected, so $e_1=0$ and all slots are filled at random. At later stages, the target number of difficult examples for task $k$ is
+This fraction stays in $[0,1]$ without clipping. Appendix~\ref{sec:ema} analyzes how quickly the allocation responds to changes in $e_t$. At stage one the sole task is always selected, so $e_1=0$ and all slots are filled at random. At later stages, the target number of difficult examples for task $k$ is
 
 \[
 H_{k,t}=\operatorname{round}(B_{k,t}\rho_t).
@@ -723,7 +771,7 @@ For each disagreement direction, the denominator is the number of examples for w
 
 The two branch accuracies do not determine how often the branches disagree. Identifying complementary decisions requires matching the two task predictions and the fused decision on each input.
 
-For each task, partition records by whether both branches, only the semantic branch, only the latent branch or neither branch selects the correct task. Let $U$ denote the fraction that fusion recovers from semantic errors and $V$ the fraction of semantic successes lost after fusion. Both use all records of the task as denominator. The routing gain equals $U-V$. For the downstream gain, count only transitions on which the correct expert would answer correctly, keeping the same denominator. Average these fractions equally over tasks and then runs. For conditional retention, divide the weighted joint contribution by the weighted group share.
+For each task, partition records by whether both branches, only the semantic branch, only the latent branch or neither branch selects the correct task. Estimate $U$, $V$, $Up_u$ and $Vp_v$ in Proposition~\ref{prop:gain} by counting the respective events over all records of the task. The last two counts require the intended expert's prediction on each transition. Average the fractions equally over tasks and then runs. Divide the weighted joint contribution by the corresponding weighted event probability only after aggregation.
 
 The marginal scores bound both transitions. Every recovery starts with a semantic error, and every loss ends with a fusion error. Writing $s$ and $f$ for the two accuracies, $f-s\le U\le 1-s$ and $0\le V\le 1-f$ when $f\ge s$. Table~\ref{tab:bounds} shows why even a positive net gain can coexist with losses on individual examples.
 
@@ -740,6 +788,23 @@ CLINC150 & 2.90 & 2.9--10.6 & 0--7.7 & 75.74--83.44 \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{Error dependence and complementarity}\label{sec:overlap}
+
+Consider a diagnostic selector allowed to choose only between the two top-ranked task IDs. Let $I_s$ and $I_l$ indicate semantic and latent errors on the same inputs, with marginal probabilities $e_s$ and $e_l$. These are evaluation probabilities, distinct from the historical training estimates used by the gate. An ideal selector succeeds whenever at least one branch is correct. Its accuracy is
+\begin{equation}\label{eq:selector}
+A_{\rm sel}^{*}=1-\mathbb E[I_s I_l]
+=1-e_se_l-\operatorname{Cov}(I_s,I_l).
+\end{equation}
+For nonzero indicator variances, the covariance equals the error correlation times $\sqrt{e_s(1-e_s)e_l(1-e_l)}$. At fixed marginals, lower correlation increases the accuracy available to the ideal selector. The covariance form also covers constant indicators.
+
+The joint error probability lies between $\max(0,e_s+e_l-1)$ and $\min(e_s,e_l)$ by the union bound and containment of the intersection. Consequently,
+\[
+1-\min(e_s,e_l)\le A_{\rm sel}^{*}\le\min(1,2-e_s-e_l).
+\]
+For Banking77 the displayed marginal scores allow selector accuracy from 87.6\% to 100\%. Independence would give $1-0.124\times0.158\approx98.04\%$. This hypothetical value cannot be inferred from the two marginal scores alone.
+
+CSLF combines full distributions. For example, suppose the correct task is third and the branches return $(0.46,0.10,0.44)$ and $(0.10,0.46,0.44)$. Both top choices are wrong, yet the equal mixture $(0.28,0.28,0.44)$ selects the correct task. Conversely, fusion can discard a correct branch choice. Equation~\eqref{eq:selector} therefore bounds two-choice selection only. Proposition~\ref{prop:gain} determines how the actual transitions affect classification.
 
 \subsection{Illustrative Banking77 example}
 
@@ -788,6 +853,21 @@ When the semantic error rate is lower, increasing the penalty coefficient raises
 We set $\lambda=0.5$ for the repulsion term in Eq.~\eqref{eq:task-loss}. This coefficient scales the contribution of competing prototypes within the margin.
 
 For unit vectors, $\gamma=2$ makes the repulsion term positive precisely when a competing prototype forms an angle smaller than $90^\circ$ with the mapped input. At $90^\circ$ the penalty is zero. Increasing $\gamma$ enlarges the set of active competitors, whereas increasing $\lambda$ scales the penalty for those already active. The fraction of active competitors provides a way to check whether the repulsion term contributes during training.
+
+\subsection{Variance and response time of the memory allocation}\label{sec:ema}
+
+Let $\eta\in(0,1)$ denote the weight on the incoming semantic error rate and write $q=1-\eta$. CSLF uses $\eta=0.5$ and starts at $\rho_1=e_1=0$ because the first stage has a single task. Iterating the allocation rule gives
+\begin{equation}\label{eq:ema-response}
+\rho_t=q^{t-1}\rho_1+\eta\sum_{j=2}^{t}q^{t-j}e_j.
+\end{equation}
+If errors stay at a new level $\mu$ for the next $h$ stages, then $\rho_{t+h}-\mu=q^h(\rho_t-\mu)$. The half-life is $\log(1/2)/\log q$ stages. With the chosen coefficient, the allocation closes half the gap in one stage and seven eighths in three stages. A single isolated change of size $d$ in $e_t$ instead changes $\rho_{t+h}$ by $\eta q^h d$.
+
+For a noise benchmark, suppose the errors from stage two onward are uncorrelated across stages and have common variance $\sigma^2$. Since the initial allocation is deterministic, summing the squared coefficients in Eq.~\eqref{eq:ema-response} gives
+\begin{equation}\label{eq:ema-variance}
+\operatorname{Var}(\rho_t)=\eta^2\sigma^2\sum_{i=0}^{t-2}q^{2i}
+=\frac{\eta}{2-\eta}\bigl(1-q^{2(t-1)}\bigr)\sigma^2.
+\end{equation}
+At $\eta=0.5$ the limiting variance is $\sigma^2/3$. A smaller $\eta$ suppresses more variation but delays the response to a persistent change. Related tasks can produce correlated errors, in which case the variance also includes $2\eta^2\sum_{2\le i<j\le t} q^{2t-i-j}\operatorname{Cov}(e_i,e_j)$. The one-third ratio is conditional on the noise model. The analysis concerns the target fraction before rounding and possible shortages of distinct mistakes. It does not establish an optimal coefficient.
 
 \FloatBarrier
 
